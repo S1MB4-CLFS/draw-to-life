@@ -1,0 +1,473 @@
+/* Keep the bitmap square at every size, including after rotation. */
+.paperSlot{display:contents}
+.toolbar button{white-space:nowrap}
+#gallery{white-space:nowrap}
+#idea,#toolbox,.actions,.layout{min-width:0}
+
+/* Phones and upright tablets. Measure the room left by the actual controls. */
+@media (max-width:550px), (orientation:portrait) and (max-width:1080px){
+ body:not(.play) main{
+  --gutter:clamp(8px,2.55vw,17px);
+  --space:clamp(7px,1.12dvh,13px);
+  --strip:45px;
+  width:min(calc(100% - 2 * var(--gutter)),940px);
+  padding:max(7px,env(safe-area-inset-top)) 0 max(9px,env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "idea" "pad" "tools" "go" "credit";
+  grid-template-rows:auto auto minmax(292px,1fr) auto auto auto;
+  gap:var(--space);height:100svh;height:100dvh;
+  max-height:calc(100vw + 475px);
+ }
+ body:not(.play) header{grid-area:head;margin:0}
+ body:not(.play) .layout{display:contents}
+ body:not(.play) .paperSlot{
+  grid-area:pad;container-type:size;display:grid;place-items:center;
+  grid-template:100% / minmax(0,1fr);min-height:0
+ }
+ body:not(.play) .pad{grid-area:1 / 1;min-width:0;width:100%;align-self:center}
+ @supports (width:1cqh){
+  body:not(.play) .paperSlot .pad{width:min(100%,calc(100cqh - var(--strip)))}
+ }
+ .toolbar.editOnly{padding:2px 6px}
+ .toolbar.editOnly button{height:38px}
+ .toolbar.editOnly{gap:2px}
+ .toolbar.editOnly .outlineBtn{padding:0 11px}
+ body:not(.play) #credit{margin:0}
+ body:not(.play) #themes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body:not(.play) #toolbox .desktop,body:not(.play) #idea .desktop{display:none}
+ body:not(.play) #prompt{font-size:clamp(14px,3.96vw,18px);line-height:1.16}
+ body:not(.play) #idea{padding:6px 9px}
+ body:not(.play) #themes{margin:0 0 5px}
+ body:not(.play) #inkrack{margin:0 0 4px}
+ body:not(.play) #inkrack .sw{max-width:40px}
+ body:not(.play) #toolbox{padding:6px 9px}
+ body:not(.play) #implements button,body:not(.play) #sizes button,body:not(.play) #sample{height:37px}
+ body:not(.play) .track{padding:2px}
+}
+/* The toolbar uses the full width on very short phones. */
+@media (orientation:portrait) and (max-width:599px) and (max-height:626px){
+ body:not(.play) main{--strip:43px}
+ body:not(.play) .paperSlot .pad{width:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;height:100%;background:#f2f6fd}
+ body:not(.play) .stage{width:auto;height:100%;max-width:100%;background:#fff}
+ body:not(.play) .pad .toolbar{width:100%}
+ body:not(.play) .actions button{height:41px}
+}
+/* When the phone browser takes up room, put My art beside the four
+   picture buttons. Keep the title and the artist credit together below. */
+@media (max-width:599px) and (max-height:799px) and (orientation:portrait), (max-width:550px) and (orientation:landscape){
+ body:not(.play) main{
+  --space:7px;--strip:43px;--art:clamp(55px,16vw,78px);
+  grid-template-areas:"idea" "pad" "tools" "go" "signature";
+  grid-template-rows:auto minmax(253px,1fr) auto auto 24px;
+  padding-top:max(6px,env(safe-area-inset-top));max-height:calc(100vw + 368px)
+ }
+ body:not(.play) header,body:not(.play) #idea>.editOnly{display:contents}
+ body:not(.play) #idea{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-content:start;
+  padding:0;background:transparent;border:none;box-shadow:none
+ }
+ body:not(.play) #themes{margin:0 calc(var(--art) + 5px) 0 0;gap:4px}
+ body:not(.play) button.theme{
+  height:49px;line-height:1.08;letter-spacing:-.25px;font-size:clamp(11.5px,3.5vw,14px);
+  padding:1px 0 3px;border:1.6px solid var(--ink);box-shadow:0 2px var(--shade)
+ }
+ body:not(.play) button.theme[aria-pressed=true]{box-shadow:0 2px var(--ink)}
+ body:not(.play) .theme svg{height:26px;width:32px}
+ body:not(.play) #gallery{
+  grid-area:idea;z-index:1;justify-self:end;align-self:start;position:relative;
+  width:var(--art);height:49px;flex-direction:column;gap:0;transform:none;
+  border-radius:11px;line-height:1.08;font-size:clamp(11.5px,3.5vw,14px);padding:0 0 3px
+ }
+ body:not(.play) #gallery svg{height:26px;width:24px}
+ body:not(.play) #gallery b{display:block;position:absolute;top:-1px;right:-1px;line-height:14px;min-width:18px}
+ body:not(.play) .promptrow{min-height:36px;padding:0 2px 0 5px;gap:4px}
+ body:not(.play) #dice{height:35px;width:35px}
+ body:not(.play) .toolbar.editOnly{padding:1px 5px}
+ body:not(.play) #toolbox{padding:5px 7px}
+ body:not(.play) #inkrack{margin:0 0 3px}
+ body:not(.play) #inkrack .sw{max-width:36px}
+ body:not(.play) #colors{row-gap:1px}
+ body:not(.play) .actions button{height:44px}
+ body:not(.play) h1,body:not(.play) #credit{grid-area:signature;align-self:center}
+ body:not(.play) h1{justify-self:start;font-size:clamp(15px,4.2vw,20px);letter-spacing:-.5px;gap:3px;-webkit-text-stroke:.35px}
+ body:not(.play) h1 svg{width:23px;height:23px}
+ body:not(.play) #credit{justify-self:end;font-size:clamp(13px,4.1vw,18px)}
+}
+@media (max-width:599px) and (max-height:714px) and (orientation:portrait){
+ /* Leave the full drawing kit in the visible viewport, then the signature. */
+ body:not(.play) main{height:calc(100dvh + 31px)}
+}
+@media (max-width:375px){
+ body:not(.play) .toolbar.editOnly #sheets{padding:0 6px}
+ body:not(.play) .toolbar.editOnly .row button{min-width:34px}
+}
+@media (min-width:600px) and (orientation:portrait) and (max-width:1080px){
+ body:not(.play) main{--strip:50px;max-height:calc(100vw + 435px)}
+ body:not(.play) .theme{flex-direction:row;gap:8px;min-height:47px;font-size:16px;padding:2px}
+ body:not(.play) .theme svg{width:37px;height:34px}
+ body:not(.play) #themes{gap:8px}
+ body:not(.play) .promptrow{min-height:40px}
+ body:not(.play) #dice{width:40px;height:40px}
+ body:not(.play) #toolbox{padding:7px 10px}
+ body:not(.play) #colors{grid-template-columns:repeat(12,minmax(0,1fr))}
+ body:not(.play) #inkrack .sw{width:100%;max-width:48px}
+ body:not(.play) #more{flex-direction:row;padding:0 8px}
+ body:not(.play) .toolbar.editOnly .lbl,body:not(.play) .pageExtra{display:inline}
+ body:not(.play) .toolbar.editOnly button{height:42px}
+ body:not(.play) #implements button,body:not(.play) #sizes button,body:not(.play) #sample{height:40px}
+ body:not(.play) #sample{flex-basis:60px}
+ body:not(.play) .tools{gap:10px}
+}
+/* The animation view reserves space for the controls that are open.
+   Face placement and body parts need a different amount of space. */
+@media (orientation:portrait) and (max-width:1080px), (max-width:550px){
+ body.play main{
+  width:min(100% - 18px,900px);
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "idea" "pad" "tools" "go" "credit";
+  grid-template-rows:auto auto minmax(226px,1fr) auto auto auto;
+  gap:clamp(7px,1.1dvh,12px);padding:max(6px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));
+  height:100dvh;max-height:calc(100vw + 465px)
+ }
+ .play header{grid-area:head;margin:0}
+ .play .layout{display:contents}
+ .play .paperSlot{display:grid;grid-area:pad;container-type:size;place-items:center;grid-template:100% / 100%}
+ body.play main .paperSlot .pad{
+  grid-area:1 / 1;width:100%;align-self:center;justify-self:center;
+  width:min(100%,calc(100cqh - 48px))
+ }
+ .play #playTools{padding:2px 5px}
+ .play #playTools button{height:38px}
+ .play #credit{margin:0}
+ .play #idea{padding:6px 9px}
+ .play #bravo{gap:7px;padding:0}
+ .play #bravo svg{height:35px;width:35px}
+ .play #bravo h2{margin:0;font-size:18px}
+ .play #bravo p{font-size:14px}
+ .play #partsPanel{padding:7px 10px}
+}
+@media (orientation:portrait) and (max-width:599px) and (max-height:730px){
+ body.play main{
+  height:calc(100dvh + 31px);grid-template-areas:"idea" "pad" "tools" "go" "signature";
+  grid-template-rows:auto minmax(228px,1fr) auto auto 24px;gap:7px
+ }
+ .play header{display:contents}
+ .play #idea{margin-right:100px;min-height:39px;display:flex;align-items:center;padding:4px 7px}
+ .play #gallery{grid-area:idea;justify-self:end;align-self:center;padding-inline:7px;font-size:13px;gap:3px;height:38px}
+ .play #gallery svg{width:17px}
+ .play #gallery b{font-size:11px}
+ .play #bravo svg{height:25px;width:25px}
+ .play.fitting #bravo svg,.play.tune #bravo svg,.play.fitting #bravo h2,.play.tune #bravo h2{display:none}
+ .play #bravo p{font-size:13px}
+ .play #bravo h2{font-size:16px}
+ .play h1,.play #credit{grid-area:signature;align-self:center}
+ .play h1{justify-self:start;font-size:16px;letter-spacing:-.5px;gap:3px;-webkit-text-stroke:.35px}
+ .play h1 svg{width:23px;height:23px}
+ .play #credit{justify-self:end;font-size:clamp(13px,4.1vw,18px)}
+ .play #playTools button{padding:0 5px;font-size:13px}
+}
+@media (orientation:portrait) and (max-width:599px) and (max-height:645px){
+ body.play main .paperSlot .pad{width:100%;height:100%;display:grid;justify-items:center;grid-template-rows:minmax(0,1fr) auto;background:#f4f1ff}
+ .play .pad .stage{height:100%;width:auto;max-width:100%}
+ .play .pad #playTools{width:100%}
+ .play #playTools button{height:34px}
+ .play #partsPanel{padding:5px 6px}
+ .play #auto{min-height:26px}
+ .play #partRows .track button{height:28px}
+ .play #partRows{gap:1px}
+}
+/* Tablets on their side. Put the title and My art over the controls.
+   The paper can then use the full height of the browser. */
+@media (min-width:551px) and (orientation:landscape), (min-width:1081px){
+ main{
+  --outer:clamp(10px,2.3dvh,24px);
+  --space:clamp(9px,2dvh,20px);
+  --across:clamp(13px,1.75vw,30px);
+  --panel:clamp(320px,36vw,425px);
+  --tall:min(964px,calc(100dvh - 2 * var(--outer)));
+  --square:min(calc(var(--tall) - 56px),calc(100vw - 2 * var(--outer) - var(--panel) - var(--across)));
+  --page:max(219px,var(--square));
+  width:max-content;max-width:100%;padding:var(--outer) 0;
+  display:grid;grid-template-areas:"pad head" "pad idea" "pad tools" "pad go" "pad credit";
+  grid-template-columns:var(--page) var(--panel);grid-template-rows:auto auto auto auto auto;
+  column-gap:var(--across);row-gap:var(--space);align-items:center
+ }
+ .layout{display:contents}
+ header{grid-area:head;margin-bottom:0}
+ h1{font-size:clamp(23px,2.6vw,32px);gap:5px;letter-spacing:-1.6px;-webkit-text-stroke:.8px}
+ h1 svg{width:1.38em;height:1.38em}
+ #gallery{padding:0 11px;font-size:15px;gap:5px;height:43px}
+ #gallery b{min-width:20px;font-size:12px;padding:2px}
+ body main .paperSlot .pad{width:100%;align-self:center}
+ .toolbar{padding:4px 8px}
+ .toolbar button{height:42px}
+ #credit{margin:0}
+ .card{padding:clamp(10px,2dvh,18px) clamp(12px,1.45vw,20px)}
+ #themes{margin:9px 0;gap:6px}
+ .theme{padding:4px 0;font-size:14px}
+ .theme svg{height:34px}
+ #prompt{font-size:18px}
+ .promptrow{min-height:44px}
+ #inkrack{margin:9px 0}
+ #inkrack .sw{max-width:48px;width:100%}
+ #more{min-width:56px;font-size:14px}
+ #implements button,#sizes button,#sample{height:40px}
+ .actions button{height:clamp(46px,8.5dvh,60px)}
+ #bravo{padding:0}
+ #bravo svg{width:50px;height:50px}
+ #bravo h2{font-size:22px}
+ #bravo p{font-size:15px}
+ .switcher button{min-height:40px}
+ #emotions button{padding:5px 0}
+ #emotions canvas{width:40px;height:40px}
+ #moves button{padding:10px 2px}
+ .expressionOptions button{min-height:40px}
+}
+@media(orientation:landscape) and (min-width:551px) and (max-width:1030px){
+ main{--panel:clamp(315px,37vw,364px)}
+ #gallery{height:39px;font-size:14px;padding:0 8px}
+ header h1{font-size:23px}
+ #inkrack .sw{max-width:43px}
+ #more{min-width:47px}
+ #themes{gap:4px}
+ button.theme{font-size:13px}
+ .tools{gap:4px}
+ .actions button{font-size:16px;padding-inline:10px}
+ .actions .primary{font-size:18px}
+}
+@media (orientation:landscape) and (min-width:551px) and (max-height:700px){
+ main{--outer:clamp(7px,1.7dvh,12px);--space:clamp(8px,1.95dvh,13px)}
+ .card{padding:10px 13px}
+ #themes{margin:7px 0}
+ .theme svg{height:32px}
+ #prompt{font-size:17px}
+ .promptrow{min-height:43px}
+ #inkrack{margin:6px 0}
+ #inkrack .sw{max-width:45px}
+ #bravo h2{font-size:20px}
+ #bravo svg{height:42px;width:42px}
+ #bravo p{font-size:14px}
+ #emotions canvas{width:36px;height:36px}
+ #emotions button{padding:4px 0}
+ #moves,#emotions,.expressionOptions{margin-top:7px}
+}
+/* On wide screens one button rail saves an entire row of drawing space. */
+@media (min-width:980px) and (min-aspect-ratio:17/10), (min-width:1220px) and (min-aspect-ratio:8/5){
+ main{
+  --rail:clamp(92px,8vw,108px);
+  --page:min(calc(var(--tall) + var(--rail)),calc(100vw - 2 * var(--outer) - var(--panel) - var(--across)))
+ }
+ body main .paperSlot .pad{display:flex;align-items:stretch}
+ .stage{width:calc(100% - var(--rail));flex:none}
+ .pad .toolbar{
+  width:var(--rail);flex-direction:column;justify-content:center;align-items:stretch;
+  gap:clamp(10px,3dvh,30px);padding:8px 6px;border:0;border-left:2px solid var(--line)
+ }
+ .pad .toolbar button{
+  width:100%;height:clamp(61px,12dvh,92px);gap:4px;padding:3px 0;
+  flex-direction:column;font-size:15px;line-height:1.1;border-radius:16px;white-space:normal
+ }
+ .pad .toolbar .row{flex-direction:column;gap:clamp(8px,2dvh,18px)}
+ .pad .toolbar .lbl{display:inline}
+ .pad .toolbar .hairline,.pad .toolbar .pageExtra{display:none}
+ .pad .toolbar svg,#fresh svg{width:28px;height:28px;margin:0}
+ .pad .toolbar #sheets svg{width:40px;height:35px}
+ #nextPage{font-size:14px;border:1.5px solid var(--ink);padding:0 3px}
+ #fresh,#edit,#playpause,#cancelFit{background:#eeeafe}
+}
+@media (min-width:551px) and (orientation:landscape) and (max-height:575px){
+ main{--space:8px;--outer:8px}
+ h1{font-size:23px}
+ h1 svg{width:34px;height:34px}
+ #gallery{height:36px;font-size:14px}
+ #idea .desktop,#toolbox .desktop{display:none}
+ .card,#toolbox{padding:7px 10px}
+ #inkrack{margin:0 0 6px}
+ #inkrack .sw{max-width:41px}
+ #themes{margin:0 0 5px}
+ .theme svg{height:27px}
+ #prompt{font-size:16px}
+ .promptrow{min-height:39px}
+ #dice{height:37px;width:37px}
+ #moves button{padding:5px 0}
+ #bravo h2{font-size:17px}
+ #bravo svg{width:30px;height:30px}
+ .play:not(.fitting):not(.tune) #bravo p{display:none}
+ .switcher button{min-height:33px}
+ #emotions canvas{height:30px;width:30px}
+ #emotions button{padding:2px 0}
+ #moves,#emotions,.expressionOptions{margin-top:5px}
+ .actions button{height:44px}
+ #credit{font-size:18px}
+ #partRows{gap:2px}
+ .line .track button{height:31px}
+}
+@media (min-width:551px) and (orientation:landscape) and (max-height:462px){
+ main{--space:7px;--outer:7px;grid-template-areas:"pad head" "pad idea" "pad tools" "pad go";grid-template-rows:auto auto auto auto}
+ #credit{display:none}
+ #inkrack .sw{max-width:35px}
+ #implements button,#sizes button,#sample{height:34px}
+ #inkrack{margin:0 0 3px}
+ .track{padding:1px}
+ .theme svg{height:24px}
+ button.theme{font-size:13px;padding:2px 0}
+ #themes{margin:0 0 4px}
+ #idea,#toolbox,#partsPanel{padding:5px 7px}
+ #prompt{font-size:14px}
+ #dice{width:32px;height:32px}
+ .promptrow{min-height:32px}
+ #inkrack .sw:before{inset:3px}
+ .actions button{height:41px}
+ .actions .primary{font-size:17px}
+ #partRows{margin:2px 0 0}
+ .line .track button{height:28px}
+ #auto{min-height:28px}
+ .switcher button{min-height:30px}
+ #moves button{padding:3px 0;font-size:13px}
+ .expressionOptions button{min-height:31px;font-size:12px}
+ #bravo svg{height:27px;width:27px}
+ #bravo p{font-size:13px}
+ #emotions canvas{height:24px;width:24px}
+}
+@media (min-width:551px) and (orientation:landscape) and (max-width:979px), (min-width:980px) and (max-width:1110px) and (max-aspect-ratio:17/10) and (orientation:landscape){
+ .toolbar.editOnly .lbl,.toolbar.editOnly .pageExtra{display:none}
+ .pad .toolbar{padding:4px 6px}
+ .toolbar button,.pad .toolbar .outlineBtn{padding:0 6px;gap:4px;font-size:14px}
+ #sheets svg{width:26px}
+ #nextPage{padding:0 6px}
+ .pageActive .toolbar.editOnly #fresh{display:none}
+}
+@media (orientation:landscape) and (min-width:551px) and (max-width:659px){
+ main{--panel:clamp(290px,51vw,316px);--across:9px}
+ .toolbar.editOnly .row button{min-width:31px}
+ #sheets{padding:0 4px;font-size:13px}
+ #sheets svg{width:22px}
+ #nextPage{padding-inline:3px;font-size:12px}
+ .toolbar button,#playTools button{font-size:12px;padding:0 3px}
+ .toolbar button svg{width:16px}
+ #gallery{font-size:13px}
+ #gallery svg{width:17px}
+ header h1{font-size:21px}
+ #implements #fill{font-size:12px}
+ #sample{flex-basis:30px}
+ .tools{gap:2px}
+ .theme{font-size:12px}
+ .actions button{padding:0 9px}
+}
+@media (orientation:landscape) and (min-width:551px) and (max-height:378px){
+ main{--outer:5px;--space:5px}
+ .actions button{height:37px}
+ #gallery{height:32px}
+ .theme svg{height:21px}
+ #inkrack .sw{max-width:32px}
+ #inkrack{margin:0 0 2px}
+ .play.tune main{grid-template-areas:"pad head" "pad tools" "pad go";grid-template-rows:auto auto auto}
+ .play.tune #idea{display:none}
+ #partRows .line .track button{height:27px}
+ #auto{min-height:24px}
+ #partsPanel h2{font-size:16px}
+ .play #toolbox{padding-block:3px}
+ #moves,#emotions,.expressionOptions{margin-top:3px}
+ #emotions button{padding:1px;gap:0;font-size:12px}
+ #emotions{gap:3px}
+ #bravo svg{width:24px;height:24px}
+ .switcher{padding:1px 2px}
+ .switcher button{min-height:28px}
+ .expressionOptions button{min-height:28px}
+ .toolbar button{height:37px}
+}
+@media(orientation:landscape) and (min-width:551px) and (max-height:560px){
+ .pad{box-shadow:0 3px var(--shade)}
+}
+/* Fit the colouring picker onto shallow tablet screens too. */
+@media(min-width:571px) and (max-height:765px){
+ #book{max-height:94dvh;padding:12px 16px}
+ #shelves{margin:8px 0;gap:5px}
+ #shelves button{min-height:38px}
+ #pages{gap:6px}
+ #pages button{padding:3px 1px}
+ #pages canvas{width:clamp(54px,calc((94dvh - 314px) / 2),100%)}
+ #paintbox{max-height:94dvh;padding:12px;width:min(94%,calc(100dvh - 85px),515px)}
+ #swatches{margin:6px 0}
+ #mixrow{padding:6px 0 0}
+}
+/* Very short landscape windows fit My art beside the idea prompt. */
+@media (orientation:landscape) and (min-width:551px) and (max-height:357px){
+ body:not(.play) main{
+  grid-template-areas:"pad idea" "pad tools" "pad go";
+  grid-template-rows:auto auto auto
+ }
+ body:not(.play) header{display:contents}
+ body:not(.play) h1{display:none}
+ body:not(.play) #gallery{
+  grid-area:idea;align-self:end;justify-self:end;z-index:1;
+  height:33px;padding:0 6px;margin:0 6px 9px 0;gap:3px;
+  font-size:13px;transform:none
+ }
+ body:not(.play) #gallery svg{width:17px}
+ body:not(.play) #gallery b{display:none}
+ body:not(.play) .promptrow{margin-right:82px;min-height:41px}
+ body:not(.play) #prompt{line-height:1.11;font-size:13px}
+ body:not(.play) #idea{align-self:stretch;display:grid;align-content:end}
+ body:not(.play) #themes{margin-bottom:3px}
+ body:not(.play) #toolbox{padding:4px 7px}
+ body:not(.play) #inkrack .sw{max-width:31px}
+}
+@media (orientation:landscape) and (max-height:366px) and (min-width:551px){
+ .pad .toolbar{padding-inline:3px}
+ .pad .toolbar button,.pad .toolbar .outlineBtn,#nextPage{padding:0 4px;gap:2px;font-size:13px}
+ .pad .toolbar .row{gap:0}
+ .pad .toolbar .row button{min-width:31px}
+ #nextPage{font-size:12px}
+}
+
+/* Zoom controls share the idea row. Keep the original dimensions while
+   pinching so the paper and the pen never shift as the controls change. */
+body:not(.play) #viewport{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#viewport.zoomed #paper{opacity:0}
+#viewport.zoomed #hint{display:none}
+#viewport.moving #paper{cursor:grab}
+#viewport.moving #paper:active{cursor:grabbing}
+#detail{pointer-events:none}
+.zoomRow{position:relative;display:flex;align-items:center;gap:5px;min-width:0;flex:1;align-self:stretch}
+#prompt{flex:1}
+#closer{flex:none;border:1.7px solid var(--ink);background:#e5ddff;color:#302363;border-radius:50%;width:42px;height:42px}
+#closer svg{width:24px;height:24px}
+.activeZoom :is(#closer,#prompt){visibility:hidden}
+#zoomTools{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:5px;container-type:inline-size}
+#zoomTools button{min-width:36px;min-height:36px;border-radius:11px;font-size:15px;gap:4px}
+.zoomSteps{display:flex;align-items:center;justify-content:space-between;background:#eeeaff;border-radius:12px;flex:1;max-width:159px}
+#zoomTools .zoomSteps button{color:#412899;flex:1}
+#zoomTools svg{width:20px;height:20px;stroke-width:2.2}
+#power{min-width:3.1em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+#pan,#fit{flex:1;padding:0 5px;max-width:90px;box-shadow:inset 0 0 0 1.65px var(--ink)}
+#pan{background:#fff}
+#pan[aria-pressed=true]{background:#ffdf62}
+#fit{background:#cbf7e7}
+#zoomTools .zoomSteps button:hover:not(:disabled){background:#dbd0ff}
+@container (width < 265px){
+ #pan span{display:none}
+ #zoomTools #pan{max-width:40px}
+}
+@container (width < 220px){
+ #zoomTools #fit svg{display:none}
+ #zoomTools button{min-width:32px;font-size:14px}
+ #zoomTools #pan,#zoomTools #fit{max-width:38px;padding:0}
+ #power{font-size:13px;min-width:2.75em}
+}
+@media(max-width:599px) and (orientation:portrait), (max-height:575px) and (orientation:landscape){
+ #closer{width:35px;height:35px}
+ #closer svg{width:21px;height:21px}
+ #zoomTools button{min-height:34px}
+}
+@media(max-height:462px) and (orientation:landscape){
+ #closer{width:32px;height:32px}
+ #zoomTools button{min-height:32px}
+}
+@container (width < 183px){
+ #power{display:none}
+ .zoomSteps{flex:2}
+ #zoomTools button{min-width:30px}
+}
+#art .backups{margin-top:12px;gap:10px}
+#art .backups button{font-size:15px;flex:1;min-height:44px;padding:6px;background:#e7dcff}
+#art #result{margin:10px 0 0;font-size:15px;font-weight:750}
+#art #result:empty{display:none}

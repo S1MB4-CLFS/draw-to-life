@@ -1,0 +1,266 @@
+#toolbox{display:block}
+#inkrack{display:flex;align-items:stretch;gap:5px;margin:12px 0}
+#colors{margin:0;flex:1;gap:3px 1px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.sw{width:min(100%,43px);aspect-ratio:1;height:auto}
+.sw:before{box-shadow:inset 0 0 0 1.4px #24264e21}
+#more{font-size:13px;flex-direction:column;gap:4px;min-width:50px;background:#f5f2ff;border:1.6px solid #e3ddfc}
+#rainbow{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:conic-gradient(#fa365e,#ff982f,#ffee27,#69eb70,#22cedf,#6460f9,#e873ff,#fa365e)}
+#rainbow i{width:21px;height:21px;border-radius:50%;border:2px solid white;background:#fff}
+#more[aria-pressed=true]{background:#eee9fe;box-shadow:inset 0 0 0 2px var(--ink)}
+.tools{gap:5px;flex-direction:row}
+.track{padding:3px;gap:0}
+#implements{flex:1.3}#sizes{flex:1}
+#implements button,#sizes button,#sample{width:auto;min-width:0;flex:1;height:38px}
+#implements #fill{flex:1.6;font-size:14px;gap:3px}
+#sample{flex:0 0 36px;border-radius:12px}
+#sample[aria-pressed=true]{background:var(--lav);color:var(--accent)}
+#paper{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#paper.bucket{cursor:cell}
+.toolbar .outlineBtn{background:#cbf7e7;box-shadow:inset 0 0 0 1.7px var(--ink);padding:0 13px;border-radius:13px}
+.toolbar .outlineBtn:hover{background:#b3f4e6}
+#sheets svg{width:30px;height:30px}
+#fresh{gap:0}#fresh svg{margin-right:6px}
+.pageExtra{white-space:pre}
+.cross{background:#f1f3fc;width:39px;height:39px;flex:none}
+#book{width:min(94%,710px)}
+#pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#pages button{background:var(--wash);padding:5px 2px 8px;flex-direction:column;gap:2px;border:1.7px solid #20244a22;font-size:15px}
+#pages canvas{position:static;touch-action:auto;pointer-events:none;aspect-ratio:1;width:100%;height:auto}
+#pages button:hover{border-color:var(--ink)}
+#paintbox{width:min(94%,515px)}
+#swatches{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin:13px 0;gap:3px}
+#swatches .sw{border-radius:9px;width:100%}
+#swatches .sw:before{inset:1px}
+#swatches .sw[aria-pressed=true]:before{inset:3px}
+#mixrow{display:flex;align-items:center;gap:10px;border-top:2px solid #eeeaf8;padding:15px 0 4px}
+#mixrow label{font-size:15px}
+#picker{height:43px;width:64px;padding:1px 3px;border:1.5px solid var(--ink);background:white;border-radius:10px;cursor:pointer}
+#use{flex:1;white-space:nowrap}
+#moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#moves button{font-size:14px;padding:12px 1px;gap:5px}
+#moves svg{width:33px;height:33px}
+#partsPanel{grid-area:tools}
+#auto{font-size:14px;min-height:34px;padding:0 10px;color:var(--accent);background:var(--lav)}
+#partRows{margin-top:8px;display:grid;gap:6px}
+#partRows .line{display:flex;align-items:center;font-size:14px;gap:5px}
+.line strong{width:52px;font-weight:700}
+.line .track{flex:1}
+.line .track button{width:auto;flex:1;font-size:14px;height:33px}
+.line button[aria-pressed=true]{box-shadow:0 1px 3px #20244a26;background:var(--part);color:var(--ink)}
+#pins{position:absolute;inset:0;touch-action:none;user-select:none}
+#pins button,.partKey{border-radius:50%;background:var(--part);color:var(--ink);display:grid;place-items:center;border:1.7px solid var(--ink);height:27px;width:27px;font-size:14px;font-weight:800}
+#pins button{position:absolute;touch-action:none;transform:translate(-50%,-50%);width:clamp(30px,6.2vw,39px);height:clamp(30px,6.2vw,39px);box-shadow:0 0 0 2px white,0 3px 0 2px #20244a70;cursor:grab;font-size:16px}
+#pins button:before{content:'';position:absolute;inset:-5px;border-radius:50%}
+#pins button:active{cursor:grabbing;opacity:.75;z-index:3}
+#pins button:focus{z-index:2}
+body.tune .stage{background:white}
+@media(max-width:925px){
+#implements #fill{font-size:13px}
+.tools svg{width:20px}
+#inkrack{gap:4px}
+#more{min-width:46px}
+#moves button{font-size:13px}
+.line strong{width:49px}
+}
+@media(max-width:820px){
+#inkrack{margin:0 0 6px}
+#moves button{padding:6px 0;gap:2px}
+#moves svg{height:26px;width:26px}
+.toolbar .outlineBtn{padding:0 9px;height:34px;font-size:14px}
+.toolbar .lbl,.pageExtra{display:none}
+.toolbar .row button{min-width:36px}
+.toolbar button{padding:0 5px}
+#sheets svg{width:26px;height:26px}
+#playTools button{font-size:13px}
+#partRows{margin-top:4px;gap:3px}
+.line .track{padding:2px}
+.line .track button{height:32px;font-size:13px}
+.tune #partsPanel{padding:8px 12px}
+#implements button,#sizes button,#sample{height:35px}
+#toolbox{padding:8px 10px}
+.pad{width:min(100%,max(280px,100svh - 458px))}
+.play .pad{width:min(100%,max(280px,100svh - 377px))}
+.tune .pad{width:min(100%,max(260px,100svh - 476px))}
+}
+@media(max-width:570px){
+dialog{padding:14px}
+#pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#pages button{flex-direction:row;gap:0;font-size:14px}
+#pages canvas{width:60%}
+#swatches{gap:2px}
+#swatches .sw{border-radius:7px}
+#mixrow label{font-size:14px;line-height:1.05}
+#mixrow{gap:6px}
+}
+@media(max-width:370px){
+#more{min-width:40px}
+#implements #fill{font-size:12px}
+#sample{flex-basis:30px}
+.tools{gap:2px}
+#moves{gap:4px}
+#moves button{font-size:12px}
+#playTools button{padding:0 5px;font-size:12px}
+#playTools button svg{width:16px}
+#pages button{flex-direction:column;font-size:13px}
+#pages canvas{width:75%}
+}
+@media(orientation:landscape) and (max-height:560px) and (min-width:660px){
+.pad,.play .pad,.tune .pad{width:min(100%,max(255px,100svh - 115px))}
+#partRows{gap:1px}#bravo{padding:0}#bravo h2{font-size:18px}
+#bravo svg{width:40px;height:40px}
+main{padding:5px 0}header{margin-bottom:6px}
+#moves{margin-top:2px}#moves button{padding:4px 0;font-size:12px}
+#moves svg{width:23px;height:23px}
+}
+/* Keep the action row within reach on short phones with the browser bar open. */
+@media(max-width:820px) and (orientation:portrait){
+ .tune #bravo h2{display:none}
+ .tune #bravo svg{height:34px;width:34px}
+ .tune #bravo p{font-size:13px}
+ .tune .pad{width:min(100%,max(229px,100svh - 501px))}
+ .tune .layout{gap:9px}
+ .tune #partRows{gap:1px}
+ .tune .line .track{padding:1.5px}
+ .tune .line .track button{height:32px}
+ .tune #auto{min-height:30px}
+ .tune #playTools button{padding:0 7px}
+ .play:not(.tune) .pad{width:min(100%,max(253px,100svh - 400px))}
+}
+@media(max-width:820px) and (max-height:790px) and (orientation:portrait){
+ main{padding-top:6px}
+ header{margin-bottom:7px}
+ .layout,.tune .layout{gap:8px}
+ .pad{width:min(100%,max(248px,100svh - 455px))}
+ .tune .pad{width:min(100%,max(218px,100svh - 471px))}
+ #idea{padding:6px 10px}
+ #themes{margin-bottom:4px}
+ .theme svg{height:25px}
+ .actions button{height:44px}
+ #inkrack .sw{max-width:36px}
+ #toolbox{padding:6px 9px}
+ #hint{font-size:25px}
+ .tune #partsPanel{padding:6px 9px}
+ #bravo svg{width:34px;height:34px}
+ #bravo h2{font-size:18px}
+ #bravo p{font-size:13px}
+ #partRows .line{font-size:13px}
+ #moves button{padding:5px 0}
+}
+@media(max-width:820px) and (max-height:700px) and (orientation:portrait){
+ .tune #bravo svg,.tune h1 svg{display:none}
+ .tune #bravo p{font-size:12px}
+ .tune .line .track button{height:29px}
+ .tune #partsPanel h2{font-size:17px}
+}
+@media(max-width:820px) and (min-width:600px) and (min-height:930px) and (orientation:portrait){
+ main{width:min(100% - 48px,700px)}
+ #inkrack{margin:0}
+ #toolbox{padding:12px 17px}
+ #inkrack .sw{width:46px}
+ #colors{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #more{flex-direction:row;padding:0 10px}
+ #inkrack{margin-bottom:8px}
+ .toolbar .lbl,.pageExtra{display:inline}
+ #partRows .line{gap:12px}
+ #partRows{gap:4px}
+ .line .track button{font-size:15px}
+}
+@media(max-width:390px){
+ #sheets{white-space:nowrap;font-size:13px;padding:0 7px}
+ #sheets svg{width:23px}
+ .toolbar .row{gap:1px}
+}
+#shelves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 13px}
+#shelves button{border-radius:12px;background:#efeffc;border:2px solid transparent;gap:6px;font-size:14px;min-height:42px}
+#shelves button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 2px var(--ink);background:#ffdf62}
+#shelves svg{width:23px;height:23px}
+#pages button{position:relative}
+#pages .doneMark{position:absolute;top:6px;right:7px;background:#86ecc0;border:1.7px solid var(--ink);border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font:900 13px/1 system-ui}
+.bookfoot{margin:10px 0 0;gap:6px}
+#bookCount{font-size:14px;color:#4f5878}
+#surprise,#resetFace,#nextPage{background:#eee9ff;border-radius:12px;color:#4c2cbe;padding:0 12px;min-height:38px;font-size:14px}
+#nextPage{background:#fff0b2;color:#382b13;font-size:14px;padding:0 10px}
+.switcher,#emotions,.expressionOptions{display:grid;gap:7px}
+.switcher{grid-template-columns:1fr 1.28fr;padding:4px;background:#f0effb;border-radius:17px;gap:4px}
+.switcher button{min-height:42px;border-radius:14px;font-size:16px;gap:5px}
+.switcher button[aria-pressed=true]{background:#fff;box-shadow:0 2px 4px #20244a25;color:#492cbc}
+.switcher #faceTab[aria-pressed=true]{background:#ffdf62;color:var(--ink)}
+.switcher svg{width:25px;height:25px}
+#moves,#emotions{margin-top:11px}
+#emotions{grid-template-columns:repeat(4,minmax(0,1fr))}
+#emotions button{flex-direction:column;border-radius:16px;border:2px solid transparent;background:var(--wash);gap:3px;font-size:14px;padding:8px 0 6px}
+#emotions button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 2px var(--ink);background:#fff1ae}
+#emotions canvas{position:static;touch-action:manipulation;width:44px;height:44px;cursor:pointer}
+.expressionOptions{grid-auto-flow:column;grid-auto-columns:1fr;margin-top:11px;gap:4px}
+.expressionOptions button{min-height:40px;font-size:14px;background:#eeeffb;line-height:1.08;padding:3px;gap:3px;border:1.6px solid transparent}
+.expressionOptions button[aria-pressed=true]{background:#cff6eb;border-color:#20244a}
+#placeFace{background:#ffdeec}
+#fitPanel{grid-area:tools}
+#fitPanel label{display:flex;align-items:center;gap:8px;margin:12px 0 3px;font-size:15px}
+#faceSize{width:98%;margin:0;accent-color:var(--accent);height:34px}
+#cover{accent-color:var(--accent);width:21px;height:21px}
+#faceDots{position:absolute;inset:0;touch-action:none;user-select:none}
+#faceDots button,#faceDots button:active{position:absolute;touch-action:none;width:34px;height:34px;background:#ffe776;border-radius:50%;border:2px solid var(--ink);box-shadow:0 0 0 1.7px white,0 3px 2px #1c285188;cursor:grab;transform:translate(-50%,-50%)}
+#faceDots button:nth-child(2){background:#9fe8ff}
+#faceDots button:nth-child(3){background:#ffa5c2}
+#faceDots button:before{content:'';position:absolute;inset:-4px}
+#faceDots button:active{opacity:.45;z-index:1}
+.fitting .stage{background:white}
+@media(max-width:820px){
+ .switcher button{min-height:34px;font-size:14px}
+ .switcher svg{width:21px;height:21px}
+ #moves,#emotions,.expressionOptions{margin-top:7px}
+ #emotions{gap:5px}
+ #emotions button{padding:3px 0;gap:1px;font-size:13px}
+ #emotions canvas{width:33px;height:33px}
+ .expressionOptions button{min-height:35px;font-size:13px}
+ .play:not(.tune):not(.fitting) .pad{width:min(100%,max(247px,100svh - 432px))}
+ .play.facesOpen:not(.tune):not(.fitting) .pad{width:min(100%,max(246px,100svh - 477px))}
+ #nextPage{font-size:13px;padding:0 7px;min-height:32px;height:33px;white-space:nowrap}
+ .pageActive .toolbar.editOnly #fresh{display:none}
+ #fitPanel label{margin-top:4px}
+ #faceDots button,#faceDots button:active{width:30px;height:30px}
+ .play:not(.tune) #bravo{gap:8px;padding:0}
+ .play:not(.tune) #bravo h2{font-size:18px}
+ .play:not(.tune) #bravo p{font-size:13px}
+}
+@media(max-width:570px){
+ #book{padding:11px 12px;max-height:94svh}
+ #bookTitle{font-size:18px}
+ #shelves{gap:4px;margin:6px 0 9px}
+ #shelves button{min-width:0;flex-direction:column;font-size:12px;gap:2px;padding:4px 0;min-height:38px}
+ #shelves svg{width:20px;height:20px}
+ #pages{gap:5px}
+ #pages button{font-size:13px;flex-direction:column;gap:0;padding:2px 0 4px}
+ #pages canvas{width:min(100%,max(48px,calc((94svh - 344px) / 4)))}
+ .bookfoot{margin-top:6px}
+ #bookCount{font-size:13px}
+ #surprise{font-size:13px;padding:0 8px}
+}
+@media(max-width:370px){
+ .pageActive .toolbar.editOnly #sheets{font-size:12px;gap:2px;padding:0 5px}
+ .pageActive .toolbar.editOnly #sheets svg{width:20px}
+ .pageActive .toolbar.editOnly .row button{min-width:31px;padding:0 3px}
+ .pageActive .toolbar.editOnly #nextPage{font-size:12px;padding:0 4px}
+}
+@media(max-height:755px) and (max-width:820px) and (orientation:portrait){
+ .play:not(.tune):not(.fitting) #bravo p{display:none}
+ .play:not(.tune):not(.fitting) #bravo svg{width:27px;height:27px}
+ .play:not(.tune):not(.fitting) .pad{width:min(100%,max(236px,100svh - 397px))}
+ .play.facesOpen:not(.tune):not(.fitting) .pad{width:min(100%,max(230px,100svh - 440px))}
+ #emotions canvas{height:30px;width:30px}
+}
+@media(max-height:560px) and (orientation:landscape) and (min-width:660px){
+ .play:not(.tune):not(.fitting) .pad,.play.facesOpen:not(.tune):not(.fitting) .pad{width:min(100%,max(245px,100svh - 112px))}
+ #bravo p{display:none}
+ #emotions canvas{width:26px;height:26px}
+ #emotions button{padding:1px 0}
+ #emotions,#moves{gap:4px;margin-top:4px}
+ .expressionOptions{margin-top:5px}
+ #emotions button,.expressionOptions button{font-size:12px}
+ .switcher button{min-height:31px;font-size:14px}
+ .switcher{padding:2px}
+}
+#blankBook{font-size:14px;min-height:38px;gap:3px;padding:0 5px}
+#blankBook svg{width:18px}
+@media(max-width:570px){#bookCount{font-size:12px}#surprise{gap:3px;font-size:12px;padding:0 6px}#surprise svg{width:18px}#blankBook{font-size:13px}}
