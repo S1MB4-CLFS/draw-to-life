@@ -120,7 +120,9 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Draw here!'), findsNothing);
-      await tester.tap(find.text('Save'));
+      await tester.ensureVisible(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save'));
       await tester.pump();
       for (int n = 0; n < 15; n++) {
         await wait(40);
@@ -150,7 +152,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Draw again'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.ensureVisible(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save'));
       for (int n = 0; n < 15; n++) {
         await wait(40);
       }

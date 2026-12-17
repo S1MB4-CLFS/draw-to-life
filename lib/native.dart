@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'page.dart';
 import 'png.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, listEquals;
 
 part 'theatre.dart';
 
@@ -116,7 +116,9 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
       false;
   Future<void> replace(Drawing next, {bool imported = false}) async {
     if (!mounted ||
-        (modified && !await confirm('Leave your unsaved changes?', 'Leave')) ||
+        (modified &&
+            (hasArt || art.pins != null || art.fit != null) &&
+            !await confirm('Leave your unsaved changes?', 'Leave')) ||
         !mounted) {
       next.background?.dispose();
       return;
@@ -235,6 +237,8 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         final index = sheet?.hit(world(e.localPosition / unit));
         if (index == null) return;
         final key = index.toString(), old = art.tints[key], v = hex(color);
+        final region = sheet!.regions.firstWhere((r) => r.id == index);
+        if (old == v || (old == null && region.fill == Color(color))) return;
         record(() {
           if (old == null) {
             art.tints.remove(key);
@@ -246,7 +250,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     });
   }
 
-  Future<Uint8List> png({int size = 960}) async {
+  Future<Uint8List> png({int size = 960, bool checkInk = false}) async {
     final recorder = ui.PictureRecorder();
     ArtPainter(
       sheet,
@@ -260,10 +264,48 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     im.dispose();
     picture.dispose();
     if (data == null) throw const FormatException();
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    if (checkInk) {
+      bool nonWhite = false;
+      for (int i = 0; i < bytes.length; i += 4) {
+        if (bytes[i] != 255 || bytes[i + 1] != 255 || bytes[i + 2] != 255) {
+          nonWhite = true;
+          break;
+        }
+      }
+      if (!nonWhite) return Uint8List(0);
+      // An eraser across empty space or repainting in the same colour
+      // should not turn a stock template into a new gallery item.
+      if (sheet != null) {
+        final rec = ui.PictureRecorder();
+        ArtPainter(
+          sheet,
+          Drawing(model: art.model),
+        ).paint(Canvas(rec), Size.square(size.toDouble()));
+        final base = rec.endRecording(), im = await base.toImage(size, size);
+        final original = await im.toByteData(
+          format: ui.ImageByteFormat.rawStraightRgba,
+        );
+        im.dispose();
+        base.dispose();
+        if (original != null &&
+            listEquals(
+              bytes,
+              original.buffer.asUint8List(
+                original.offsetInBytes,
+                original.lengthInBytes,
+              ),
+            ))
+          return Uint8List(0);
+      }
+    }
     return compute(encodeDrawing, {
       'width': size,
       'height': size,
-      'pixels': data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      'pixels': bytes,
     });
   }
 
@@ -276,16 +318,38 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     if (mounted) setState(() => gallery = rows);
   }
 
-  Future<void> save() async {
+  bool get hasArt {
+    if (art.background != null) return true;
+    if (sheet == null) return art.strokes.any((s) => s.color != 0xffffffff);
+    if (art.strokes.isNotEmpty) return true;
+    return sheet!.regions.any((r) {
+      final tint = art.tints[r.id.toString()];
+      return tint != null && r.fill != null && fromHex(tint) != r.fill;
+    });
+  }
+
+  Future<void> nextPage() async {
+    if (saving) return;
+    final model = art.model;
+    if (model == null) {
+      await replace(Drawing());
+      return;
+    }
+    if (pages.isEmpty) return;
+    await replace(Drawing(model: (model + 1) % pages.length));
+  }
+
+  Future<void> save({bool advance = false}) async {
     if (saving) return;
     if (art.model != null && sheet == null) {
       note('Opening the colouring book…');
       return;
     }
-    if (art.blank) {
-      note('Draw something first!');
+    if (!hasArt) {
+      note('Draw or colour something first!');
       return;
     }
+    bool success = false;
     setState(() => saving = true);
     try {
       final flat = art.strokes.isNotEmpty || sheet == null;
@@ -295,7 +359,10 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         'tints': flat ? {} : Map.of(art.tints),
         'pins': writeDots(art.pins),
         'mix': List.of(art.mix),
+        if (art.mix.any((v) => v != 0)) 'mixSet': true,
         'faceKind': art.face,
+        if (art.eyes != 0) 'eyes': art.eyes,
+        if (art.mouth != 0) 'mouth': art.mouth,
         'faceFit': art.fit?.toJson(),
         'still': art.move == 0,
       };
@@ -306,8 +373,14 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         'theme': 0,
         'idea': 0,
       };
-      if (flat)
-        item['pic'] = 'data:image/png;base64,${base64Encode(await png())}';
+      if (flat) {
+        final data = await png(checkInk: true);
+        if (data.isEmpty) {
+          note('Draw or colour something first!');
+          return;
+        }
+        item['pic'] = 'data:image/png;base64,${base64Encode(data)}';
+      }
       final stamp = jsonEncode(item);
       if (lastState != stamp) {
         final random = math.Random.secure();
@@ -327,12 +400,14 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         lastState = stamp;
       }
       modified = false;
-      note('Saved! Find it in My art.');
+      success = true;
+      // A check in the heart confirms the save without blocking Next.
     } catch (_) {
       note('Could not save. Try Keep PNG.');
     } finally {
       if (mounted) setState(() => saving = false);
     }
+    if (mounted && advance && success) await nextPage();
   }
 
   Future<void> export(bool backup) async {
@@ -410,6 +485,13 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     }
     final m = r['m'] as int;
     drawing.face = r['faceKind'] as int;
+    drawing.eyes = r['eyes'] ?? 0;
+    drawing.mouth = r['mouth'] ?? 0;
+    if (drawing.eyes < 0 ||
+        drawing.eyes > eyeTypes.length ||
+        drawing.mouth < 0 ||
+        drawing.mouth > mouthTypes.length)
+      throw const FormatException();
     drawing.mix = List<int>.from(r['mix']);
     if (drawing.face < 0 ||
         drawing.face >= expressions.length ||
@@ -421,6 +503,14 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         !RegExp(r'^[0-9a-f]{32}$').hasMatch(r['id'] as String))
       throw const FormatException();
     drawing.move = r['still'] == true ? 0 : m + 1;
+    // Version 1.2 preselected three moves even when a child never opened
+    // the mixer. Keep intentional saved mixes, including the old pattern.
+    if (drawing.move != 9 &&
+        drawing.pins == null &&
+        r['mixSet'] == null &&
+        listEquals(drawing.mix, const [1, 1, 0, 0, 1])) {
+      drawing.mix = List.filled(5, 0);
+    }
     return drawing;
   }
 
@@ -476,11 +566,14 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         if (!compact) ...[
           const SizedBox(width: 5),
           Flexible(
-            child: Text(
-              title,
-              overflow: TextOverflow.ellipsis,
-              style: textStyle.copyWith(
-                color: onTap == null ? Colors.grey : fg,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                maxLines: 1,
+                style: textStyle.copyWith(
+                  color: onTap == null ? Colors.grey : fg,
+                ),
               ),
             ),
           ),
@@ -648,6 +741,12 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
                     Wrap(
                       spacing: 5,
                       children: [
+                        if (hasArt)
+                          command(
+                            'Save & next',
+                            Icons.favorite,
+                            () => save(advance: true),
+                          ),
                         command(
                           'Open PNG',
                           Icons.image_outlined,
@@ -676,7 +775,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
                     const Expanded(
                       child: Center(
                         child: Text(
-                          'Tap Save to keep a drawing here.',
+                          'Tap the heart to keep a drawing here.',
                           style: textStyle,
                         ),
                       ),
@@ -920,17 +1019,21 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
   bool get flat => sheet == null || art.strokes.isNotEmpty;
   _Setup? setup;
   Puppet? puppet;
-  bool faces = false, paused = false;
+  int tab = 0;
+  bool paused = false;
+  int? pendingEye, pendingMouth;
 
   void resume() {
     paused = false;
     if (!clock.isAnimating) clock.repeat();
   }
 
-  void startSetup([int expression = 0]) {
+  void startSetup([int expression = 0, int? eye, int? mouth]) {
     if (puppet == null) return;
     setState(() {
       clock.stop();
+      pendingEye = eye;
+      pendingMouth = mouth;
       setup = _Setup(art, puppet!, expression, flat);
     });
   }
@@ -951,12 +1054,19 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
           }
           art.fit = f;
           art.face = d.expression;
-          faces = true;
+          art.eyes = pendingEye ?? art.eyes;
+          art.mouth = pendingMouth ?? art.mouth;
+          if (pendingEye != null || pendingMouth != null)
+            tab = 2;
+          else if (tab != 2)
+            tab = 1;
         } else {
+          final changedMoves = !listEquals(art.mix, d.mix);
           art.pins = d.pins;
           art.mix = d.mix;
-          faces = false;
-          if (playMix) art.move = 9;
+          tab = 0;
+          if (playMix || changedMoves)
+            art.move = d.mix.every((v) => v == 0) ? 0 : 9;
         }
         modified = true;
         puppet!.rig(sheet, art);
@@ -972,6 +1082,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
       return;
     }
     setState(() {
+      art.eyes = art.mouth = 0;
       art.face = i;
       modified = true;
       puppet!.rig(sheet, art);
@@ -996,7 +1107,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
             TextButton(
               onPressed: () {
                 if (f != null) {
-                  f.points = autoFace(puppet!.bounds, art.pins).points;
+                  f.points = puppet!.suggestFace(art.pins).points;
                   f.size = 100;
                   f.cover = true;
                 } else {
@@ -1026,10 +1137,16 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
           ),
         ),
         gap,
-        _ChoiceRow(f == null ? _parts : _features, d.selected, (i) {
-          d.selected = i;
-          update();
-        }, markers: true),
+        _ChoiceRow(
+          f == null ? _parts : _features,
+          d.selected,
+          (i) {
+            d.selected = i;
+            update();
+          },
+          markers: true,
+          activeMoves: f == null ? d.mix : null,
+        ),
         if (f == null) ...[
           gap,
           _ChoiceRow(d.options, d.mix[d.selected], (i) {
@@ -1114,12 +1231,41 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     );
   }
 
+  void chooseFeature(bool eye, int value) {
+    if (flat && art.fit == null) {
+      startSetup(
+        art.face == 0 ? 1 : art.face,
+        eye ? value : null,
+        eye ? null : value,
+      );
+      return;
+    }
+    setState(() {
+      if (art.face == 0) art.face = 1;
+      if (eye) {
+        art.eyes = value;
+      } else {
+        art.mouth = value;
+      }
+      modified = true;
+      resume();
+      if (puppet!.covered == null && flat && art.fit?.cover == true)
+        puppet!.rig(sheet, art);
+    });
+  }
+
   Widget animations() {
+    final faces = tab == 1;
+    final custom = art.eyes > 0 || art.mouth > 0;
     final items = faces ? expressions : moves;
-    final selected = faces ? art.face : art.move;
+    final selected = faces ? (custom ? -1 : art.face) : art.move;
     void choose(int i) {
       if (faces) {
         chooseFace(i);
+        return;
+      }
+      if (i == 9 && !art.mix.any((v) => v != 0)) {
+        startSetup();
         return;
       }
       setState(() {
@@ -1173,15 +1319,37 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         ),
         gap,
         _ChoiceRow(
-          ['Moves', 'Funny faces'],
-          faces ? 1 : 0,
-          (i) => setState(() => faces = i == 1),
+          ['Moves', 'Funny faces', 'Eyes + mouth'],
+          tab,
+          (i) => setState(() => tab = i),
           height: 40,
         ),
         const SizedBox(height: 5),
-        _ChoiceRow(items.sublist(0, 5), selected, choose),
-        const SizedBox(height: 5),
-        _ChoiceRow(items.sublist(5), selected - 5, (i) => choose(i + 5)),
+        if (tab == 2) ...[
+          _FeatureStrip(
+            true,
+            art.eyes != 0
+                ? art.eyes
+                : art.face == 0 || art.face == 8
+                ? 0
+                : eyeOf(art.face),
+            (i) => chooseFeature(true, i),
+          ),
+          const SizedBox(height: 5),
+          _FeatureStrip(
+            false,
+            art.mouth != 0
+                ? art.mouth
+                : art.face == 0 || art.face == 8
+                ? 0
+                : mouthOf(art.face),
+            (i) => chooseFeature(false, i),
+          ),
+        ] else ...[
+          _ChoiceRow(items.sublist(0, 5), selected, choose),
+          const SizedBox(height: 5),
+          _ChoiceRow(items.sublist(5), selected - 5, (i) => choose(i + 5)),
+        ],
       ],
     );
   }
@@ -1219,10 +1387,10 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         if (art.move == 0 && art.face == 0 && !art.hasPreview) art.move = 5;
         art.hasPreview = true;
         if (flat && art.face != 0 && art.fit == null)
-          art.fit = autoFace(next.bounds, art.pins);
+          art.fit = next.suggestFace(art.pins);
         next.rig(sheet, art);
         playing = true;
-        faces = false;
+        tab = 0;
         resume();
       });
     } catch (_) {
@@ -1349,7 +1517,32 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
         Icons.folder_open_rounded,
         'My art${gallery.isEmpty ? "" : "  ${gallery.length}"}',
         () => library(false),
-        bg: sun,
+        bg: white,
+      ),
+      const SizedBox(width: 4),
+      IconButton(
+        tooltip: 'Save',
+        onPressed: hasArt && !saving ? () => save() : null,
+        iconSize: 36,
+        color: const Color(0xffe82e63),
+        disabledColor: const Color(0xffb6b6c8),
+        padding: const EdgeInsets.all(4),
+        constraints: const BoxConstraints(minWidth: 46, minHeight: 46),
+        icon: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              hasArt ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            ),
+            if (hasArt && lastState != null && !modified)
+              const Icon(
+                Icons.check_rounded,
+                size: 19,
+                color: white,
+                semanticLabel: 'Saved',
+              ),
+          ],
+        ),
       ),
     ],
   );
@@ -1398,23 +1591,29 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
           bg: const Color(0xffbdf1dc),
         ),
       ),
-      action(
-        Icons.note_add_outlined,
-        'New',
-        () => replace(Drawing()),
-        compact: true,
-      ),
+      if (art.model != null)
+        action(
+          Icons.note_add_outlined,
+          'New',
+          () => replace(Drawing()),
+          compact: true,
+        ),
     ],
   );
   Widget bottom() => Row(
     children: [
       Expanded(
         flex: 2,
-        child: action(Icons.save_outlined, 'Save', saving ? null : save),
+        child: action(
+          art.model == null ? Icons.note_add_outlined : Icons.skip_next_rounded,
+          art.model == null ? 'New page' : 'Next',
+          nextPage,
+          bg: sun,
+        ),
       ),
       gap,
       Expanded(
-        flex: 4,
+        flex: 3,
         child: action(
           playing ? Icons.edit_outlined : Icons.play_arrow_rounded,
           playing ? 'Draw again' : 'Make it move!',
@@ -1452,7 +1651,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.favorite, color: Color(0xffdb457d), size: 16),
+                Icon(Icons.auto_awesome, color: Color(0xffdb457d), size: 16),
               ],
             ),
           ],

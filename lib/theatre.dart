@@ -22,10 +22,10 @@ class _Setup {
   _Setup(Drawing art, Puppet puppet, this.expression, bool flat)
     : mix = List.of(art.mix),
       pins = art.pins?.toList(),
-      defaults = autoDots(puppet.bounds, !flat),
+      defaults = flat ? puppet.detected : pageDots,
       face = expression == 0
           ? null
-          : art.fit?.copy() ?? autoFace(puppet.bounds, art.pins);
+          : art.fit?.copy() ?? puppet.suggestFace(art.pins);
   List<Offset> get points => face?.points ?? pins ?? defaults;
   void place(Offset p) {
     if (face == null) pins ??= List.of(defaults);
@@ -189,14 +189,26 @@ class _ChoiceRow extends StatelessWidget {
   final int selected;
   final ValueChanged<int> choose;
   final bool markers;
+  final List<int>? activeMoves;
   final double height;
   const _ChoiceRow(
     this.items,
     this.selected,
     this.choose, {
     this.markers = false,
+    this.activeMoves,
     this.height = 42,
   });
+  String _moveName(int i) {
+    if (activeMoves == null || activeMoves![i] == 0) return '';
+    final options = i == 0
+        ? const ['Nod', 'Shake']
+        : i < 3
+        ? const ['Wave', 'Swing']
+        : const ['Kick', 'Step'];
+    return ' · ${options[activeMoves![i] - 1]}';
+  }
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -230,11 +242,14 @@ class _ChoiceRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (markers && items.length == 5)
-                          Text(
-                            '${i + 1}',
-                            style: textStyle.copyWith(
-                              fontSize: 13,
-                              height: 1.1,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${i + 1}${_moveName(i)}',
+                              style: textStyle.copyWith(
+                                fontSize: 12.5,
+                                height: 1.12,
+                              ),
                             ),
                           ),
                         FittedBox(
@@ -259,4 +274,81 @@ class _ChoiceRow extends StatelessWidget {
       ],
     ],
   );
+}
+
+// Six visual choices per row. The artwork is also the touch target.
+class _FeatureSwatch extends CustomPainter {
+  final int kind;
+  final bool eyes;
+  _FeatureSwatch(this.kind, this.eyes);
+  @override
+  void paint(Canvas c, Size size) {
+    c.translate(size.width / 2, size.height / 2);
+    if (eyes) {
+      c.scale(math.min(size.width / 72, size.height / 45));
+      for (final side in [-1, 1]) {
+        c.save();
+        c.translate(side * 17.0, 0);
+        paintEye(c, kind, side, .5);
+        c.restore();
+      }
+    } else {
+      c.scale(math.min(size.width / (kind == 5 ? 114 : 78), size.height / 59));
+      c.translate(0, kind == 3 ? -12 : -4);
+      paintMouth(c, kind, .48);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FeatureSwatch old) =>
+      kind != old.kind || eyes != old.eyes;
+}
+
+class _FeatureStrip extends StatelessWidget {
+  final bool eyes;
+  final int selected;
+  final ValueChanged<int> choose;
+  const _FeatureStrip(this.eyes, this.selected, this.choose);
+  @override
+  Widget build(BuildContext context) {
+    final options = eyes ? eyeTypes : mouthTypes;
+    return Row(
+      children: [
+        for (final (index, label) in options.indexed) ...[
+          if (index > 0) const SizedBox(width: 4),
+          Expanded(
+            child: Semantics(
+              selected: selected == index + 1,
+              button: true,
+              child: Tooltip(
+                message: '$label ${eyes ? "eyes" : "mouth"}',
+                child: Material(
+                  color: selected == index + 1 ? _lilac : white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      width: selected == index + 1 ? 2.4 : 1.25,
+                      color: selected == index + 1
+                          ? grape
+                          : const Color(0xffc6c5d8),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => choose(index + 1),
+                    child: SizedBox(
+                      height: 43,
+                      child: CustomPaint(
+                        painter: _FeatureSwatch(index + 1, eyes),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

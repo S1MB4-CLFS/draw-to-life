@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 part 'puppet.dart';
+part 'faces.dart';
 
 const ink = Color(0xff24204a);
 const grape = Color(0xff5836cd);
@@ -158,7 +159,9 @@ class Drawing {
   final tints = <String, String>{};
   final strokes = <Stroke>[];
   int face = 0, move = 0;
-  List<int> mix = [1, 1, 0, 0, 1];
+  List<int> mix = [0, 0, 0, 0, 0];
+  // Zero leaves the feature under preset control, including Shuffle.
+  int eyes = 0, mouth = 0;
   bool hasPreview = false;
   List<Offset>? pins;
   FaceFit? fit;
@@ -241,7 +244,7 @@ class ArtPainter extends CustomPainter {
     });
     final rig = playing ? puppet : null, mesh = rig?.mesh;
     final expression = playing ? art.face : 0;
-    final flat = page == null || art.strokes.isNotEmpty;
+
     if (m != 0 || mesh != null) {
       double x = 0, y = 0, turn = 0, fit = .82;
       switch (m) {
@@ -263,8 +266,7 @@ class ArtPainter extends CustomPainter {
           fit = m == 5 ? 0.68 : .57;
           y = 50 - h * 132;
           if (m == 6) turn = -2 * math.pi * flight * flight * (3 - 2 * flight);
-        case 7:
-          turn = .04 * s;
+
         case 8:
           turn = .14 * s;
           x = 15 * s;
@@ -298,20 +300,8 @@ class ArtPainter extends CustomPainter {
         );
       }
       if (expression > 0) {
-        if (flat) {
-          final fit = art.fit ?? autoFace(rig.bounds, art.pins);
-          drawFittedFace(canvas, fit, expression, t, deform ? mesh : null);
-        } else {
-          final head = pageDots.first;
-          final center = deform ? mesh.project(head) : head;
-          final right = deform
-              ? mesh.project(head + const Offset(32, 0))
-              : head + const Offset(32, 0);
-          canvas.translate(center.dx, center.dy);
-          canvas.rotate((right - center).direction);
-          canvas.translate(-head.dx, -head.dy);
-          drawFace(canvas, page!.face, expression, t);
-        }
+        final fit = art.fit ?? autoFace(rig.bounds, art.pins ?? rig.detected);
+        drawFittedFace(canvas, fit, expression, t, deform ? mesh : null);
       }
       canvas.restore();
       return;
@@ -344,7 +334,13 @@ class ArtPainter extends CustomPainter {
         ..color = const Color(0xff101010);
       final fill = Paint();
       for (final j in const [3, 4, 1, 2, 5, 0]) {
-        final p = pivots[j];
+        // On a layered page each dot adjusts only its own joint. Retain
+        // the original joint for the default marker position.
+        final p =
+            pivots[j] +
+            (j < 5 && art.pins != null
+                ? (art.pins![j] - pageDots[j]) * .35
+                : Offset.zero);
         final pose = poses[j], angle = pose.angle, dy = pose.dy;
         canvas.save();
         canvas.translate(p.dx, p.dy + dy);
@@ -413,95 +409,22 @@ class ArtPainter extends CustomPainter {
 
   void drawFace(Canvas c, Map layout, int choice, double t) {
     double field(String k) => (layout[k] as num?)?.toDouble() ?? 0;
-    final m = choice == 8 ? 1 + (t * 5).floor() % 7 : choice;
-    final w = field('w'),
-        r = field('r'),
-        y = field('y'),
-        my = field('my'),
-        move = math.sin(t * math.pi * 2);
-    final line = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round;
-    final dark = Paint()..color = ink;
+    final preset = choice == 8 ? 1 + (t * 7).floor() % 7 : choice;
+    final eyes = art.eyes == 0 ? eyeOf(preset) : art.eyes;
+    final mouth = art.mouth == 0 ? mouthOf(preset) : art.mouth;
     c.save();
     c.translate(240 + field('x'), 145);
     for (final d in field('dx') == 0 ? [0] : [-1, 1]) {
-      final x = d * field('dx');
-      if (layout['custom'] == true) {
-        c.drawCircle(Offset(x, y), r * 1.55, Paint()..color = white);
-        c.drawCircle(Offset(x, y), r * 1.55, line..strokeWidth = 3.2);
-        line.strokeWidth = 5;
-      }
-      if (m == 2 || (m == 3 && d == 1) || t > .94) {
-        c.drawPath(
-          Path()
-            ..moveTo(x - r, y)
-            ..quadraticBezierTo(x, y - r * 1.4, x + r, y),
-          line,
-        );
-      } else if (m == 7) {
-        final path = Path();
-        for (int i = 0; i < 42; i++) {
-          final theta = i * .4 + move, radius = r * i / 42;
-          path.lineTo(
-            x + radius * math.cos(theta),
-            y + radius * math.sin(theta),
-          );
-          if (i == 0) {
-            path.reset();
-            path.moveTo(x, y);
-          }
-        }
-        c.drawPath(path, line..strokeWidth = 3);
-        line.strokeWidth = 5;
-      } else {
-        c.drawCircle(Offset(x + move * 3, y), r, dark);
-        c.drawCircle(
-          Offset(x + move * 3 - r * .3, y - r * .35),
-          r * .32,
-          Paint()..color = white,
-        );
-      }
+      c.save();
+      c.translate(d * field('dx'), field('y'));
+      final r = field('r');
+      c.scale(r / 12);
+      paintEye(c, eyes, d, t, frame: layout['custom'] == true);
+      c.restore();
     }
-    c.translate(field('mx'), 0);
-    if (m == 6) {
-      for (final d in [-1, 1]) {
-        c.drawCircle(
-          Offset(d * w * 1.35, my),
-          w * (.38 + .13 * move),
-          Paint()..color = const Color(0xffff9bbf),
-        );
-      }
-    }
-    if (m == 5 || m == 6) {
-      c.drawCircle(
-        Offset(0, my + 5),
-        m == 5 ? w * (.38 + .12 * move) : w * .21,
-        dark,
-      );
-    } else {
-      final mouth = Path()
-        ..moveTo(-w, my)
-        ..quadraticBezierTo(0, my + w * .47, w, my)
-        ..quadraticBezierTo(
-          0,
-          my + w * (m == 2 ? 1.4 + move * .3 : .90),
-          -w,
-          my,
-        );
-      c.drawPath(mouth, dark);
-      if (m == 4 || m == 2)
-        c.drawOval(
-          Rect.fromCenter(
-            center: Offset(0, my + w * .38),
-            width: w * .85,
-            height: m == 4 ? w * (.9 + .25 * move) : .35 * w,
-          ),
-          Paint()..color = const Color(0xffff5488),
-        );
-    }
+    c.translate(field('mx'), field('my'));
+    c.scale(field('w') / 32);
+    paintMouth(c, mouth, t);
     c.restore();
   }
 }

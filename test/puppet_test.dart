@@ -268,8 +268,25 @@ void main() {
       await tap('Make it move!');
       await until('Body parts');
       await shot('moves');
+      await tap('Body parts');
+      await tap('L hand');
+      await tap('Wave');
+      await tap('Apply');
+      expect(art.mix, [0, 1, 0, 0, 0]);
+      expect(art.move, 9);
+      await shot('wave');
       expect(find.text('My mix'), findsOneWidget);
       expect(find.text('Fit face'), findsOneWidget);
+      await tap('Eyes + mouth');
+      await tester.ensureVisible(find.byTooltip('Stars eyes'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Stars eyes'));
+      await tester.pump();
+      expect(find.text('Try it!'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel'));
+      await tester.pump();
+      expect(art.eyes, 0);
+      expect(art.fit, isNull);
       await tap('Funny faces');
       await tap('Smile');
       expect(find.text('Try it!'), findsOneWidget);
@@ -301,6 +318,20 @@ void main() {
       await tester.pump();
       expect(art.fit!.toJson(), initial);
       await tap('Wink');
+      await tap('Eyes + mouth');
+      Future<void> feature(String label) async {
+        final button = find.byTooltip(label);
+        await tester.ensureVisible(button);
+        await tester.pump();
+        await tester.tap(button);
+        await tester.pump();
+      }
+
+      await feature('Hearts eyes');
+      await feature('Tongue mouth');
+      expect(art.eyes, 4);
+      expect(art.mouth, 3);
+      await shot('custom');
       await tap('Body parts');
       await tap('Shake');
       await tap('L hand');
@@ -329,7 +360,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(painter().t, isNot(time));
-      await tap('Save');
+      await tester.ensureVisible(find.byTooltip('Save'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pump();
       await until('My art  1');
       await tester.pumpWidget(const SizedBox.shrink());
       await open();
@@ -341,6 +375,8 @@ void main() {
       await tester.pumpAndSettle();
       final saved = jsonDecode(backup!)['pictures'][0];
       expect(saved['faceFit'], initial);
+      expect(saved['eyes'], 4);
+      expect(saved['mouth'], 3);
       expect(saved['pins'], writeDots(art.pins));
       expect(saved['m'], 8);
       await tap('My art  1');
@@ -349,6 +385,8 @@ void main() {
       for (int i = 0; i < 50 && painter().art.background == null; i++)
         await wait();
       expect(painter().art.fit!.toJson(), initial);
+      expect(painter().art.eyes, 4);
+      expect(painter().art.mouth, 3);
       expect(painter().art.mix, art.mix);
       expect(painter().art.pins, art.pins);
       await tester.pumpAndSettle();
@@ -358,6 +396,8 @@ void main() {
       await tap('Funny faces');
       await tap('Original');
       expect(painter().art.face, 0);
+      expect(painter().art.eyes, 0);
+      expect(painter().art.mouth, 0);
       await tap('Draw again');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
