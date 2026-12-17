@@ -9,6 +9,8 @@ import 'page.dart';
 import 'png.dart';
 import 'package:flutter/foundation.dart' show compute;
 
+part 'theatre.dart';
+
 const textStyle = TextStyle(
   color: ink,
   fontWeight: FontWeight.w800,
@@ -80,6 +82,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     clock.dispose();
+    puppet?.dispose();
     art.background?.dispose();
     super.dispose();
   }
@@ -122,6 +125,9 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     setState(() {
       clock.stop();
       playing = false;
+      setup = null;
+      puppet?.dispose();
+      puppet = null;
       art = next;
       mode = next.model == null ? 0 : 1;
       if (mode == 1) color = colours[4];
@@ -287,20 +293,10 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
       final state = {
         'model': model,
         'tints': flat ? {} : Map.of(art.tints),
-        'pins': null,
+        'pins': writeDots(art.pins),
         'mix': List.of(art.mix),
         'faceKind': art.face,
-        'faceFit': flat && art.face != 0
-            ? {
-                'points': [
-                  [192, 180],
-                  [288, 180],
-                  [240, 243],
-                ],
-                'size': 100,
-                'cover': false,
-              }
-            : null,
+        'faceFit': art.fit?.toJson(),
         'still': art.move == 0,
       };
       final item = <String, dynamic>{
@@ -394,6 +390,10 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     if (model != null && (model < 0 || model >= 64))
       throw const FormatException();
     final drawing = Drawing(model: model);
+    drawing.hasPreview =
+        r['still'] == true && (r['pins'] != null || r['faceFit'] != null);
+    drawing.pins = readDots(r['pins'], 5);
+    drawing.fit = FaceFit.read(r['faceFit']);
     if (model == null) {
       final s = r['pic'] as String;
       if (!s.startsWith('data:image/png;base64,'))
@@ -917,87 +917,321 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget choices(List<String> items, int selected, void Function(int) choose) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (int i = 0; i < items.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: ChoiceChip(
-                selected: i == selected,
-                showCheckmark: false,
-                label: Text(items[i]),
-                onSelected: (_) => choose(i),
+  bool get flat => sheet == null || art.strokes.isNotEmpty;
+  _Setup? setup;
+  Puppet? puppet;
+  bool faces = false, paused = false;
+
+  void resume() {
+    paused = false;
+    if (!clock.isAnimating) clock.repeat();
+  }
+
+  void startSetup([int expression = 0]) {
+    if (puppet == null) return;
+    setState(() {
+      clock.stop();
+      setup = _Setup(art, puppet!, expression, flat);
+    });
+  }
+
+  void finishSetup(bool apply, {bool playMix = false}) {
+    final d = setup!, f = d.face;
+    if (apply && f != null && f.across.distance < 9) {
+      note('Move the eyes a little farther apart.');
+      return;
+    }
+    setState(() {
+      if (apply) {
+        if (f != null) {
+          if (f.points.first.dx > f.points[1].dx) {
+            final left = f.points.first;
+            f.points[0] = f.points[1];
+            f.points[1] = left;
+          }
+          art.fit = f;
+          art.face = d.expression;
+          faces = true;
+        } else {
+          art.pins = d.pins;
+          art.mix = d.mix;
+          faces = false;
+          if (playMix) art.move = 9;
+        }
+        modified = true;
+        puppet!.rig(sheet, art);
+      }
+      setup = null;
+      if (apply || !paused) resume();
+    });
+  }
+
+  void chooseFace(int i) {
+    if (flat && i > 0 && art.fit == null) {
+      startSetup(i);
+      return;
+    }
+    setState(() {
+      art.face = i;
+      modified = true;
+      puppet!.rig(sheet, art);
+      resume();
+    });
+  }
+
+  Widget editor(_Setup d) {
+    final f = d.face;
+    void update() => setState(() {});
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                f == null ? 'Body parts' : 'Fit face',
+                style: textStyle.copyWith(fontSize: 18),
               ),
             ),
+            TextButton(
+              onPressed: () {
+                if (f != null) {
+                  f.points = autoFace(puppet!.bounds, art.pins).points;
+                  f.size = 100;
+                  f.cover = true;
+                } else {
+                  d.pins = null;
+                }
+                d.selected = 0;
+                update();
+              },
+              child: const Text('Reset dots'),
+            ),
+            IconButton(
+              tooltip: 'Cancel',
+              icon: const Icon(Icons.close),
+              onPressed: () => finishSetup(false),
+            ),
+          ],
+        ),
+        Text(
+          f == null
+              ? 'Drag the dots, then choose a move for each.'
+              : 'Drag the eyes and mouth onto your drawing.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 14,
+            color: ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        gap,
+        _ChoiceRow(f == null ? _parts : _features, d.selected, (i) {
+          d.selected = i;
+          update();
+        }, markers: true),
+        if (f == null) ...[
+          gap,
+          _ChoiceRow(d.options, d.mix[d.selected], (i) {
+            d.mix[d.selected] = i;
+            update();
+          }),
+          gap,
+          Row(
+            children: [
+              Expanded(
+                child: action(
+                  Icons.check,
+                  'Apply',
+                  () => finishSetup(true),
+                  bg: _mint,
+                ),
+              ),
+              gap,
+              Expanded(
+                flex: 2,
+                child: action(
+                  Icons.play_arrow_rounded,
+                  'Play my mix',
+                  () => finishSetup(true, playMix: true),
+                  bg: grape,
+                  fg: white,
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          Row(
+            children: [
+              Text('Size ${f.size.round()}%', style: textStyle),
+              Expanded(
+                child: Slider(
+                  value: f.size,
+                  min: 50,
+                  max: 180,
+                  divisions: 26,
+                  semanticFormatterCallback: (v) => '${v.round()} percent',
+                  onChanged: (v) {
+                    f.size = v;
+                    update();
+                  },
+                ),
+              ),
+            ],
+          ),
+          InkWell(
+            onTap: () {
+              f.cover = !f.cover;
+              update();
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Checkbox(
+                  value: f.cover,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (v) {
+                    f.cover = v!;
+                    update();
+                  },
+                ),
+                const Flexible(
+                  child: Text('Cover old eyes and mouth', style: textStyle),
+                ),
+              ],
+            ),
+          ),
+          gap,
+          action(
+            Icons.play_arrow_rounded,
+            'Try it!',
+            () => finishSetup(true),
+            bg: grape,
+            fg: white,
+          ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget animations() => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      choices(
-        sheet == null ? moves.sublist(0, 9) : moves,
-        art.move,
-        (i) => setState(() {
-          modified = true;
-          art.move = i;
-        }),
-      ),
-      choices(
-        expressions,
-        art.face,
-        (i) => setState(() {
-          modified = true;
-          art.face = i;
-        }),
-      ),
-      if (art.move == 9 && sheet != null)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (int i = 0; i < 5; i++)
-                TextButton(
-                  onPressed: () => setState(() {
-                    modified = true;
-                    art.mix[i] = (art.mix[i] + 1) % 3;
-                  }),
-                  child: Text(
-                    "${['Head', 'L hand', 'R hand', 'L foot', 'R foot'][i]} ${['–', '1', '2'][art.mix[i]]}",
-                  ),
+  Widget animations() {
+    final items = faces ? expressions : moves;
+    final selected = faces ? art.face : art.move;
+    void choose(int i) {
+      if (faces) {
+        chooseFace(i);
+        return;
+      }
+      setState(() {
+        art.move = i;
+        modified = true;
+        resume();
+      });
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: action(
+                Icons.accessibility_new_rounded,
+                'Body parts',
+                () => startSetup(),
+                bg: sun,
+              ),
+            ),
+            gap,
+            if (flat)
+              Expanded(
+                child: action(
+                  Icons.face_rounded,
+                  'Fit face',
+                  () => startSetup(art.face == 0 ? 1 : art.face),
+                  bg: _mint,
                 ),
-            ],
-          ),
+              ),
+            gap,
+            action(
+              paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              paused ? 'Play' : 'Pause',
+              () {
+                setState(() {
+                  if (paused) {
+                    resume();
+                  } else {
+                    clock.stop();
+                    paused = true;
+                  }
+                });
+              },
+              compact: true,
+              bg: _lilac,
+            ),
+          ],
         ),
-      if (sheet == null)
-        const Text(
-          'Try a colouring page for moving arms and legs.',
-          style: TextStyle(fontSize: 12),
+        gap,
+        _ChoiceRow(
+          ['Moves', 'Funny faces'],
+          faces ? 1 : 0,
+          (i) => setState(() => faces = i == 1),
+          height: 40,
         ),
-    ],
-  );
-  void togglePlay() {
+        const SizedBox(height: 5),
+        _ChoiceRow(items.sublist(0, 5), selected, choose),
+        const SizedBox(height: 5),
+        _ChoiceRow(items.sublist(5), selected - 5, (i) => choose(i + 5)),
+      ],
+    );
+  }
+
+  Future<void> togglePlay() async {
     if (art.blank) {
       note('Draw something first!');
       return;
     }
-    setState(() {
-      playing = !playing;
-      if (playing) {
-        if ((art.move == 0 && art.face == 0) ||
-            (art.move == 9 && sheet == null)) {
-          art.move = 5;
-        }
-        clock.repeat();
-      } else {
+    if (playing) {
+      setState(() {
+        playing = false;
         clock.stop();
-      }
+        puppet?.dispose();
+        puppet = null;
+        setup = null;
+      });
+      return;
+    }
+    if (saving || (art.model != null && sheet == null)) return;
+    // Snapshot only once, even when a user tries several presets.
+    setState(() {
+      saving = true;
+      resetZoom();
+      stroke = null;
     });
+    try {
+      final next = await Puppet.capture(sheet, art);
+      if (!mounted) {
+        next.dispose();
+        return;
+      }
+      setState(() {
+        puppet = next;
+        if (art.move == 0 && art.face == 0 && !art.hasPreview) art.move = 5;
+        art.hasPreview = true;
+        if (flat && art.face != 0 && art.fit == null)
+          art.fit = autoFace(next.bounds, art.pins);
+        next.rig(sheet, art);
+        playing = true;
+        faces = false;
+        resume();
+      });
+    } catch (_) {
+      puppet?.dispose();
+      puppet = null;
+      note('Could not open the preview. Your drawing is still here.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   Widget paper() => LayoutBuilder(
@@ -1040,7 +1274,8 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
                           painter: ArtPainter(
                             sheet,
                             art,
-                            playing: playing,
+                            playing: playing && setup == null,
+                            puppet: puppet,
                             t: clock.value,
                           ),
                           foregroundPainter: stroke == null
@@ -1049,6 +1284,7 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
                         ),
                       ),
                     ),
+                    if (setup != null) _Markers(setup!, () => setState(() {})),
                     if (art.blank && stroke == null)
                       Center(
                         child: Column(
@@ -1189,64 +1425,92 @@ class _Studio extends State<NativeStudio> with SingleTickerProviderStateMixin {
       ),
     ],
   );
-  Widget controls() => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (!playing) ...[bar(), gap, tools()] else animations(),
-      gap,
-      bottom(),
-      const SizedBox(height: 3),
-      const Text(
-        'A game idea by Namking ♥',
-        style: TextStyle(
-          fontSize: 13,
-          fontStyle: FontStyle.italic,
-          fontWeight: FontWeight.w700,
-          color: Color(0xff645980),
-        ),
-      ),
-    ],
-  );
+  Widget controls() => setup != null
+      ? editor(setup!)
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!playing) ...[bar(), gap, tools()] else animations(),
+            gap,
+            bottom(),
+            const SizedBox(height: 3),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'A game idea by Namking',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xff645980),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.favorite, color: Color(0xffdb457d), size: 16),
+              ],
+            ),
+          ],
+        );
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: sky,
-    body: SafeArea(
-      child: AbsorbPointer(
-        absorbing: saving,
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: LayoutBuilder(
-            builder: (ctx, c) {
-              final wide = c.maxWidth >= 580 && c.maxWidth > c.maxHeight * 1.04;
-              if (wide)
-                return Row(
-                  children: [
-                    Expanded(child: paper()),
-                    gap,
-                    SizedBox(
-                      width: math.min(375, c.maxWidth * .48),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [header(), gap, controls()],
+    body: PopScope(
+      canPop: !playing,
+      onPopInvokedWithResult: (popped, result) {
+        if (popped || !playing || saving) return;
+        if (setup != null) {
+          finishSetup(false);
+        } else {
+          togglePlay();
+        }
+      },
+      child: SafeArea(
+        child: AbsorbPointer(
+          absorbing: saving,
+          child: Padding(
+            padding: const EdgeInsets.all(9),
+            child: LayoutBuilder(
+              builder: (ctx, c) {
+                final wide =
+                    c.maxWidth >= 580 && c.maxWidth > c.maxHeight * 1.04;
+                if (wide)
+                  return Row(
+                    children: [
+                      Expanded(child: paper()),
+                      gap,
+                      SizedBox(
+                        width: math.min(375, c.maxWidth * .48),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (setup == null) ...[header(), gap],
+                              controls(),
+                            ],
+                          ),
                         ),
                       ),
+                    ],
+                  );
+                return Column(
+                  children: [
+                    if (setup == null) ...[header(), gap],
+                    Expanded(child: paper()),
+                    gap,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: c.maxHeight * .52),
+                      child: SingleChildScrollView(child: controls()),
                     ),
                   ],
                 );
-              return Column(
-                children: [
-                  header(),
-                  gap,
-                  Expanded(child: paper()),
-                  gap,
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: c.maxHeight * .52),
-                    child: SingleChildScrollView(child: controls()),
-                  ),
-                ],
-              );
-            },
+              },
+            ),
           ),
         ),
       ),

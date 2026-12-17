@@ -132,11 +132,21 @@ void main() {
       await tester.tapAt(center);
       await tester.pump();
       await tester.tap(find.text('Make it move!'));
-      await tester.pump();
+      for (
+        int n = 0;
+        n < 30 && find.text('Draw again').evaluate().isEmpty;
+        n++
+      ) {
+        await wait(20);
+      }
       expect(find.text('Draw again'), findsOneWidget);
+      await tester.tap(find.text('Funny faces'));
+      await tester.pump();
       await tester.ensureVisible(find.text('Wink'));
       await tester.pump();
       await tester.tap(find.text('Wink'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Draw again'));
       await tester.pump();
       await tester.tap(find.text('Draw again'));
       await tester.pumpAndSettle();

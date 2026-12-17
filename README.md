@@ -4,15 +4,23 @@ A game idea by Namking ♥
 
 Draw a character, colour in one of 64 pages or open a PNG. Pinch with two fingers to zoom or pan, then use a pen for details. Choose **Make it move!** for silly faces, walking, jumping and backflips. Both editions work offline after installation. No account, website or ChatGPT session is needed.
 
-**On Android** use **Colour in** to pick a character. Tap inside the lines to fill a region. Slide across the motion and face rows to see all options. The **My mix** setting moves the head, hands and feet separately on templates. Freehand pictures move as a whole with a face overlay. Drawing over a template with the pen or eraser flattens the saved copy. To keep all the moving parts editable, use Fill and save before adding pen details.
+### Android 1.2.0 · Animation setup
 
-**On Windows** the original studio also includes drawing prompts, flood fill on freehand pictures and adjustable face and body points on your own drawings. Custom point placement is specific to Windows, so animation can look different between devices.
+Tap **Make it move!** on a drawing, an imported PNG or a colouring page. Switch between **Moves** and **Funny faces** to combine a movement with an expression. Pause and play with the button at the right. Choose **Still** to animate just the face.
+
+- **Body parts** opens five coloured dots. Put 1 on the head, 2 and 3 on the hands and 4 and 5 on the feet. Drag with a finger or pen. Select a part and choose how it moves. Heads can nod or shake, hands can wave or swing, and feet can kick or step. Choose **Still** to leave a part at rest. **Play my mix** plays your choices. **Apply** keeps your current preset and uses the new dots.
+- **Fit face** appears for freehand drawings and PNGs. Drag the two eyes and mouth into place. Adjust the size from 50% to 180%. **Cover old eyes and mouth** samples the surrounding colour and masks the original features during playback. Switch it off on patterned backgrounds if needed. Choose **Try it!** to play. **Original** shows the original drawing. **Reset dots** starts placement again and **×** cancels pending changes.
+- Use **Save** to keep the drawing and its setup together in **My art**. For artwork saved in 1.1.2, use **Fit face → Reset dots** to replace the old fixed face position. Reposition as needed and save. Android and Windows read the same placement data, but render the movement separately.
+
+On Android use **Colour in** for a ready-made character. Fill a region by tapping inside its lines. Colouring pages have built-in facial features and separate moving pieces until you add pen or eraser strokes. These strokes turn the character into a flat picture for playback and saving. On flat pictures, the area around each dot moves smoothly, so lines close together can move together. The editor and PNG export always keep the original artwork.
+
+Windows also includes drawing prompts and flood fill on freehand pictures.
 
 ## Install
 
 | Device | File | Requirements |
 | --- | --- | --- |
-| Android phone or tablet | `Draw-to-Life-Android.apk` | Android 8 or newer, ARM or x86-64. Open the APK using the device's Files app and follow the installer. |
+| Android phone or tablet | `Draw-to-Life-Android-1.2.0.apk` | Android 8 or newer, ARM or x86-64. Open the APK using the device's Files app and follow the installer. |
 | Windows PC | `Draw-to-Life-Windows-x64-Setup.exe` | 64-bit Windows 10 or 11, .NET Framework 4.8, [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Run Setup, then use the yellow star shortcut. |
 
 The Windows installer runs for the current user and is unsigned. Check the file source and SHA-256 before running it. The Windows app offers the Microsoft download page if WebView2 is missing. Installing the runtime needs an internet connection. For Android updates install a new APK signed with the original release key over the existing app. The package name is `com.drawtolife.draw_to_life`.
@@ -65,18 +73,19 @@ python3 tools/check.py
 python3 tools/verify.py --apk build/app/outputs/flutter-apk/app-release.apk --exe build/Draw-to-Life-Windows-x64-Setup.exe
 ```
 
-The Flutter tests exercise five screen sizes and a simulated file picker backed by a temporary directory. The Windows studio tests use a simulated DOM, Skia canvas and in-memory IndexedDB. The suites exchange two sample drawings in both directions, check for duplicate restores and verify saved data after restarting. A separate PNG decoder checks that the exported stroke is visible. The package checker compares the APK colouring book and extracted Windows studio files to source, runs the studio tests on the extracted copy, and checks APK signing, alignment, network permission and CPU architectures. These tests do not exercise the Windows installer UI or real hardware.
+The Flutter tests exercise phone and tablet layouts, draggable face and body points, independent movement, pixel changes, save and reopen, malformed coordinates and a simulated file picker backed by a temporary directory. The Windows studio tests use a simulated DOM, Skia canvas and in-memory IndexedDB. The suites exchange two sample drawings in both directions, check for duplicate restores and verify saved data after restarting. A separate PNG decoder checks that the exported stroke is visible. The package checker compares the APK colouring book and extracted Windows studio files to source, runs the studio tests on the extracted copy, and checks APK signing, alignment, network permission and CPU architectures. These tests do not exercise the Windows installer UI or real hardware.
 
 [GitHub Actions](.github/workflows/build.yml) builds both installers for testing on pushes to main, pull requests and manual runs. Test APKs use a temporary developer signing identity and cannot update the signed family build. Publish only APKs signed with the original release key. Check the Android signing certificate using `apksigner verify --print-certs`. The original release certificate SHA-256 is `2ba630b6115c1accc2d78a02d217dcb4d5ade2ef9920745cfd68166f9166a9bd`.
 
 Before distributing an update, open a saved drawing, make another, export a backup, close and reopen the app, then restore the backup on a second device. Verify both drawings and the motion and face settings. Also test stylus input after zoom, screen rotation, the PNG picker and cancelling an export.
 
-## Verify the first family installers
+## Verify family installers
 
-These SHA-256 hashes identify the supplied packages. Local and CI builds will have different hashes. Use `Get-FileHash .\Draw-to-Life-Android.apk` in PowerShell to check a download.
+These SHA-256 hashes identify the supplied packages. Local and CI builds will have different hashes. Use `Get-FileHash .\Draw-to-Life-Android-1.2.0.apk` in PowerShell to check a download.
 
 | Package | SHA-256 |
 | --- | --- |
+| Android 1.2.0 (6) | `15fc1b31ae27330aeb3a3a02c2b82c098a9f931b82d5342049857e837a043a55` |
 | Android 1.1.2 (5) | `5f4f964390c40f3cd1f46c1ed08349ba500670d23a80d083ee8eaba19ce34331` |
 | Windows 1.0.0 x64 | `886dc1b7a218c611dbe0f9a51ca80e9c9530a01440f4384c1a256fcd905416a6` |
 

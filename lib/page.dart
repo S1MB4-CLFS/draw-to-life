@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
+import 'dart:typed_data' show Uint16List;
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+part 'puppet.dart';
 
 const ink = Color(0xff24204a);
 const grape = Color(0xff5836cd);
@@ -156,6 +159,9 @@ class Drawing {
   final strokes = <Stroke>[];
   int face = 0, move = 0;
   List<int> mix = [1, 1, 0, 0, 1];
+  bool hasPreview = false;
+  List<Offset>? pins;
+  FaceFit? fit;
   Image? background;
   Drawing({this.model});
   bool get blank => model == null && background == null && strokes.isEmpty;
@@ -166,7 +172,16 @@ class ArtPainter extends CustomPainter {
   final Drawing art;
   final double t;
   final bool playing;
-  ArtPainter(this.page, this.art, {this.t = 0, this.playing = false});
+  final Puppet? puppet;
+  final bool hideFeatures;
+  ArtPainter(
+    this.page,
+    this.art, {
+    this.t = 0,
+    this.playing = false,
+    this.puppet,
+    this.hideFeatures = false,
+  });
   @override
   bool shouldRepaint(ArtPainter old) => true;
   @override
@@ -180,7 +195,54 @@ class ArtPainter extends CustomPainter {
     final m = playing ? art.move : 0;
     final flight = ((t - .15) / .68).clamp(0.0, 1.0);
     final h = 4 * flight * (1 - flight);
-    if (m != 0) {
+    final poses = List<Pose>.generate(6, (j) {
+      double angle = 0, dy = 0;
+      final dir = j.isOdd ? 1.0 : -1.0;
+      if (m == 4) {
+        angle = j == 0
+            ? 0.08 * s
+            : j <= 2
+            ? -dir * .55 * b
+            : j <= 4
+            ? dir * .50 * b
+            : 0;
+        if (j == 3 || j == 4) dy = -14 * math.max(0, dir * s);
+      }
+      if (m == 5 || m == 6) {
+        if (j == 0) dy = 5 * h;
+        if (j == 1 || j == 2) angle = dir * 1.34 * h;
+        if (j == 3 || j == 4) angle = dir * .6 * h;
+      }
+      if (m == 7 && j == 2) angle = -1.5 + .45 * math.sin(2 * a);
+      if (m == 8 && j < 5)
+        angle = j == 0
+            ? 0.23 * s
+            : j <= 2
+            ? 0.68 * s + dir * .62
+            : dir * .42 * s;
+      if (m == 9 && j < 5 && art.mix[j] != 0) {
+        if (j == 0) {
+          angle = (art.mix[j] == 1 ? .045 : .23) * s;
+          dy = art.mix[j] == 1 ? 10 * math.sin(2 * a) : 0;
+        } else if (j <= 2) {
+          angle =
+              dir * (art.mix[j] == 1 ? 1.18 + .55 * math.sin(a * 2) : .75 * s);
+        } else {
+          if (art.mix[j] == 1) {
+            angle = dir * .99 * (.5 - .5 * b);
+            dy = -6 * (1 - b);
+          } else {
+            angle = dir * .51 * s;
+            dy = -13 * math.max(0, dir * b);
+          }
+        }
+      }
+      return (angle: angle, dy: dy);
+    });
+    final rig = playing ? puppet : null, mesh = rig?.mesh;
+    final expression = playing ? art.face : 0;
+    final flat = page == null || art.strokes.isNotEmpty;
+    if (m != 0 || mesh != null) {
       double x = 0, y = 0, turn = 0, fit = .82;
       switch (m) {
         case 1:
@@ -208,10 +270,51 @@ class ArtPainter extends CustomPainter {
           x = 15 * s;
           y = 12 * b;
       }
+      final rect = mesh == null
+          ? const Rect.fromLTWH(0, 0, 480, 480)
+          : rig!.bounds;
+      if (mesh != null) {
+        fit *= math.min(5.0, 480 / rect.longestSide);
+        if (m >= 4 && m != 6) fit *= .89;
+      }
       canvas.translate(240 + x, 240 + y);
       canvas.rotate(turn);
       canvas.scale(fit);
-      canvas.translate(-240, -240);
+      canvas.translate(-rect.center.dx, -rect.center.dy);
+    }
+    if (mesh != null) {
+      final image = expression != 0
+          ? rig!.covered ?? rig.original
+          : rig!.original;
+      final deform = m >= 4 && (m != 9 || art.mix.any((v) => v != 0));
+      if (deform) {
+        mesh.draw(canvas, image, poses);
+      } else {
+        canvas.drawImageRect(
+          image,
+          const Rect.fromLTWH(0, 0, 960, 960),
+          const Rect.fromLTWH(0, 0, 480, 480),
+          Paint()..filterQuality = FilterQuality.low,
+        );
+      }
+      if (expression > 0) {
+        if (flat) {
+          final fit = art.fit ?? autoFace(rig.bounds, art.pins);
+          drawFittedFace(canvas, fit, expression, t, deform ? mesh : null);
+        } else {
+          final head = pageDots.first;
+          final center = deform ? mesh.project(head) : head;
+          final right = deform
+              ? mesh.project(head + const Offset(32, 0))
+              : head + const Offset(32, 0);
+          canvas.translate(center.dx, center.dy);
+          canvas.rotate((right - center).direction);
+          canvas.translate(-head.dx, -head.dy);
+          drawFace(canvas, page!.face, expression, t);
+        }
+      }
+      canvas.restore();
+      return;
     }
     if (art.background != null) {
       final img = art.background!;
@@ -233,7 +336,6 @@ class ArtPainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.medium,
       );
     }
-    final expression = playing ? art.face : 0;
     if (page != null) {
       final edge = Paint()
         ..style = PaintingStyle.stroke
@@ -243,53 +345,14 @@ class ArtPainter extends CustomPainter {
       final fill = Paint();
       for (final j in const [3, 4, 1, 2, 5, 0]) {
         final p = pivots[j];
-        double angle = 0, dy = 0;
-        final dir = j.isOdd ? 1.0 : -1.0;
-        if (m == 4) {
-          angle = j == 0
-              ? 0.08 * s
-              : j <= 2
-              ? -dir * .55 * b
-              : j <= 4
-              ? dir * .50 * b
-              : 0;
-          if (j == 3 || j == 4) dy = -14 * math.max(0, dir * s);
-        }
-        if (m == 5 || m == 6) {
-          if (j == 1 || j == 2) angle = dir * 1.34 * h;
-          if (j == 3 || j == 4) angle = dir * .6 * h;
-        }
-        if (m == 7 && j == 2) angle = -1.5 + .45 * math.sin(2 * a);
-        if (m == 8 && j < 5)
-          angle = j == 0
-              ? 0.23 * s
-              : j <= 2
-              ? 0.68 * s + dir * .62
-              : dir * .42 * s;
-        if (m == 9 && j < 5 && art.mix[j] != 0) {
-          if (j == 0) {
-            angle = (art.mix[j] == 1 ? .045 : .23) * s;
-            dy = art.mix[j] == 1 ? 10 * math.sin(2 * a) : 0;
-          } else if (j <= 2) {
-            angle =
-                dir *
-                (art.mix[j] == 1 ? 1.18 + .55 * math.sin(a * 2) : .75 * s);
-          } else {
-            if (art.mix[j] == 1) {
-              angle = dir * .99 * (.5 - .5 * b);
-              dy = -6 * (1 - b);
-            } else {
-              angle = dir * .51 * s;
-              dy = -13 * math.max(0, dir * b);
-            }
-          }
-        }
+        final pose = poses[j], angle = pose.angle, dy = pose.dy;
         canvas.save();
         canvas.translate(p.dx, p.dy + dy);
         canvas.rotate(angle);
         canvas.translate(-p.dx, -p.dy);
         for (final r in page!.regions) {
-          if (r.part != j || (expression != 0 && r.feature)) continue;
+          if (r.part != j || ((expression != 0 || hideFeatures) && r.feature))
+            continue;
           final tint = art.tints[r.id.toString()];
           if (r.fill != null)
             canvas.drawPath(
@@ -306,14 +369,46 @@ class ArtPainter extends CustomPainter {
     for (final st in art.strokes) {
       st.draw(canvas);
     }
-    if (page == null && expression > 0)
-      drawFace(
-        canvas,
-        const {'dx': 48, 'y': 35, 'my': 98, 'w': 36, 'r': 13},
-        expression,
-        t,
-      );
+    if (page == null && expression > 0 && art.fit != null)
+      drawFittedFace(canvas, art.fit!, expression, t, null);
     canvas.restore();
+  }
+
+  void drawFittedFace(
+    Canvas c,
+    FaceFit fit,
+    int expression,
+    double t,
+    Mesh? mesh,
+  ) {
+    final points = fit.points.map((p) => mesh?.project(p) ?? p).toList();
+    final center = (points[0] + points[1]) / 2, delta = points[1] - points[0];
+    final unit = math.max(9.0, delta.distance) / 88;
+    final lip = points[2] - center;
+    final local = Offset.fromDirection(
+      lip.direction - delta.direction,
+      lip.distance / unit,
+    );
+    c.save();
+    c.translate(center.dx, center.dy);
+    c.rotate(delta.direction);
+    c.scale(unit);
+    c.translate(-240, -145);
+    drawFace(
+      c,
+      {
+        'dx': 44,
+        'y': 0,
+        'mx': local.dx,
+        'my': local.dy,
+        'r': 12.5 * fit.size / 100,
+        'w': 32 * fit.size / 100,
+        'custom': true,
+      },
+      expression,
+      t,
+    );
+    c.restore();
   }
 
   void drawFace(Canvas c, Map layout, int choice, double t) {
@@ -334,6 +429,11 @@ class ArtPainter extends CustomPainter {
     c.translate(240 + field('x'), 145);
     for (final d in field('dx') == 0 ? [0] : [-1, 1]) {
       final x = d * field('dx');
+      if (layout['custom'] == true) {
+        c.drawCircle(Offset(x, y), r * 1.55, Paint()..color = white);
+        c.drawCircle(Offset(x, y), r * 1.55, line..strokeWidth = 3.2);
+        line.strokeWidth = 5;
+      }
       if (m == 2 || (m == 3 && d == 1) || t > .94) {
         c.drawPath(
           Path()
@@ -365,8 +465,22 @@ class ArtPainter extends CustomPainter {
         );
       }
     }
+    c.translate(field('mx'), 0);
+    if (m == 6) {
+      for (final d in [-1, 1]) {
+        c.drawCircle(
+          Offset(d * w * 1.35, my),
+          w * (.38 + .13 * move),
+          Paint()..color = const Color(0xffff9bbf),
+        );
+      }
+    }
     if (m == 5 || m == 6) {
-      c.drawCircle(Offset(0, my + 5), m == 5 ? 12 + 4 * move : 7, dark);
+      c.drawCircle(
+        Offset(0, my + 5),
+        m == 5 ? w * (.38 + .12 * move) : w * .21,
+        dark,
+      );
     } else {
       final mouth = Path()
         ..moveTo(-w, my)
@@ -383,7 +497,7 @@ class ArtPainter extends CustomPainter {
           Rect.fromCenter(
             center: Offset(0, my + w * .38),
             width: w * .85,
-            height: m == 4 ? 30 + 8 * move : 12,
+            height: m == 4 ? w * (.9 + .25 * move) : .35 * w,
           ),
           Paint()..color = const Color(0xffff5488),
         );

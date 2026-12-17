@@ -126,7 +126,7 @@ async function test(){
      for(const item of pics){
        const restored=a.all().find(row=>row.id===item.id);
        assert.ok(restored);
-       for(const k of ['model','m','faceKind','still','pic','mix','tints']){
+       for(const k of ['model','m','faceKind','still','pic','mix','tints','pins','faceFit']){
          assert.equal(JSON.stringify(restored[k]),JSON.stringify(item[k]),k);
        }
      }
